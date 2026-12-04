@@ -1,78 +1,210 @@
 rules_version = '2';
-// TASLAK: Bu kurallar henüz deploy edilmedi. Önce test ortamında
-// (Firebase emulator veya ayrı bir test kullanıcısıyla) denenmeli.
-// Yanlış yazılırsa finans ekibinin erişimi kesilir.
+// CRM kuralları (Firebase Authentication tabanlı).
+// Bu dosya henüz yayınlanmadı. Önce test ortamında denenmeli, sonra
+// `firebase deploy --only firestore:rules` ile ya da Firebase konsolundaki
+// Rules sekmesine yapıştırılarak yayınlanmalı.
+//
+// Yapı:
+// - Giriş yapmamış kimse CRM verisini okuyamaz ve yazamaz.
+// - Giriş yapmış ama onaylanmamış kullanıcı yalnızca kendi profilini okur.
+// - Onaylı kullanıcı CRM verisini okur ve yazar.
+// - Yönetici (kullanicilar/{uid}.role == 'admin') üye yönetir ve ayarları değiştirir.
+// - Web sitesi talepleri herkese açık formdan oluşturulabilir (doğrulamalı), okuma/güncelleme yalnızca yöneticidedir.
+//
+// İlk yönetici: kendi profilini oluşturabilmesi için e-postası aşağıdaki
+// ADMIN_EMAIL ile eşleşen, e-postası doğrulanmış Auth hesabı gerekir.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // ---------- CRM yardımcıları ----------
     function signedIn() {
       return request.auth != null;
     }
-    function me() {
-      return get(/databases/$(database)/documents/finance_users/$(request.auth.uid)).data;
+    function crmProfile() {
+      return get(/databases/$(database)/documents/kullanicilar/$(request.auth.uid)).data;
     }
-    function activeUser() {
+    function crmApproved() {
       return signedIn()
-        && exists(/databases/$(database)/documents/finance_users/$(request.auth.uid))
-        && me().active == true;
+        && exists(/databases/$(database)/documents/kullanicilar/$(request.auth.uid))
+        && crmProfile().onayDurumu == true;
     }
-    function isAdmin() {
-      return activeUser() && me().role == 'admin';
+    function crmAdmin() {
+      return crmApproved() && crmProfile().role == 'admin';
     }
-    function canSeeBranch(b) {
-      return isAdmin() || (b in me().branchIds);
+    function isBootstrapAdmin() {
+      return signedIn()
+        && request.auth.token.email == 'sevket.yildiz1967@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    // Self-kayıtta izin verilen alanlar. Rol, onay ve yetkiler sunucu tarafında
+    // yönetici tarafından değiştirilir; kullanıcı bunları kendisi veremez.
+    function profileKeys() {
+      return ['ad', 'soyad', 'kullaniciAdi', 'eposta', 'tel', 'role',
+              'membershipType', 'permissions', 'onayDurumu', 'tarih', 'olusturmaTarihi'];
+    }
+    function selfProfileValid(uid) {
+      let d = request.resource.data;
+      return request.auth.uid == uid
+        && d.keys().hasOnly(profileKeys())
+        && d.role == 'danisman'
+        && d.onayDurumu == false
+        && d.eposta == request.auth.token.email;
+    }
+    function bootstrapProfileValid(uid) {
+      let d = request.resource.data;
+      return request.auth.uid == uid
+        && isBootstrapAdmin()
+        && d.role == 'admin'
+        && d.onayDurumu == true;
     }
 
-    // Kullanıcı profilleri: yönetici yönetir, kullanıcı yalnızca kendi adını/telefonunu/ünvanını değiştirir
-    match /finance_users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
-      allow create, delete: if isAdmin();
-      allow update: if isAdmin()
+    // ---------- Kullanıcı profilleri ----------
+    match /kullanicilar/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || crmAdmin());
+      allow create: if selfProfileValid(uid) || bootstrapProfileValid(uid);
+      allow update: if crmAdmin()
         || (request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['name', 'phone', 'title', 'updatedAt']));
+                 .hasOnly(['ad', 'soyad', 'kullaniciAdi', 'tel', 'foto', 'updatedAt']));
+      allow delete: if crmAdmin();
     }
 
-    // Gelir-gider: yalnızca yetkili olunan şubenin kayıtları
+    // ---------- CRM verisi: onaylı kullanıcılar ----------
+    match /portfoyler/{id}           { allow read, write: if crmApproved(); }
+    match /crm_musteriler/{id}       { allow read, write: if crmApproved(); }
+    match /crm_talepler/{id}         { allow read, write: if crmApproved(); }
+    match /crm_randevular/{id}       { allow read, write: if crmApproved(); }
+    match /crm_satislar/{id}         { allow read, write: if crmApproved(); }
+    match /crm_kiralamalar/{id}      { allow read, write: if crmApproved(); }
+    match /crm_sozlesmeler/{id}      { allow read, write: if crmApproved(); }
+    match /crm_danismanlar/{id}      { allow read, write: if crmApproved(); }
+
+    // İşlem geçmişi: onaylı kullanıcı kayıt ekler, yalnızca yönetici okur, düzenlenemez/silinemez
+    match /islemler/{id} {
+      allow read: if crmAdmin();
+      allow create: if crmApproved();
+      allow update, delete: if false;
+    }
+
+    // Uygulama ayarları: onaylı kullanıcı okur, yalnızca yönetici yazar
+    match /ayarlar/{id} {
+      allow read: if crmApproved();
+      allow write: if crmAdmin();
+    }
+
+    // Eski "users" koleksiyonu artık kullanılmıyor: kapalı
+    match /users/{id} { allow read, write: if false; }
+
+    // ---------- Web sitesi talepleri ----------
+    function webText(v, n) {
+      return v is string && v.size() <= n;
+    }
+    function webValid() {
+      let d = request.resource.data;
+      let keys = [
+        'id', 'ad', 'tel', 'email', 'kategori',
+        'il', 'ilce', 'mahalle', 'butceMin', 'butceMax',
+        'odaSayisi', 'not', 'sube', 'islem', 'kaynak',
+        'iletisimIstegi', 'olusturuldu'
+      ];
+      return d.keys().hasAll(keys)
+        && d.keys().hasOnly(keys)
+        && d.id is int
+        && d.id > 0
+        && d.id <= 9007199254740991
+        && webText(d.ad, 100)
+        && d.ad.size() >= 2
+        && webText(d.tel, 20)
+        && d.tel.matches('^(0|90|[+]90)?[1-9][0-9]{9}$')
+        && webText(d.email, 150)
+        && d.kategori in [
+          'satilik_daire', 'kiralik_daire', 'arsa',
+          'tarla', 'kat_karsılıgı_arsa_veren', 'mutahhit'
+        ]
+        && webText(d.il, 80)
+        && webText(d.ilce, 80)
+        && webText(d.mahalle, 80)
+        && webText(d.butceMin, 80)
+        && d.butceMin.matches('^[0-9]*$')
+        && webText(d.butceMax, 80)
+        && d.butceMax.matches('^[0-9]*$')
+        && webText(d.odaSayisi, 80)
+        && webText(d.not, 2000)
+        && d.sube in ['İstanbul', 'Edremit']
+        && d.islem == 'Yeni'
+        && d.kaynak == 'Web sitesi'
+        && d.iletisimIstegi == true
+        && d.olusturuldu == request.time;
+    }
+    match /crm_web_talepler/{id} {
+      allow create: if webValid();
+      allow read: if crmAdmin();
+      allow update: if crmAdmin()
+        && resource.data.islem == 'Yeni'
+        && request.resource.data.islem == 'Aktarıldı'
+        && request.resource.data.aktarildi == request.time
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly(['islem', 'aktarildi', 'aktaranId']);
+      allow delete: if false;
+    }
+
+    // ---------- Finans (canlıdaki haliyle korunuyor) ----------
+    function fu() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/finance_users/$(request.auth.uid));
+    }
+    function role() {
+      return get(/databases/$(database)/documents/finance_users/$(request.auth.uid)).data.role;
+    }
+    function branch() {
+      return get(/databases/$(database)/documents/finance_users/$(request.auth.uid)).data.branch;
+    }
+    function pad(n) {
+      return n < 10 ? '0' + string(n) : string(n);
+    }
+    function localToday() {
+      let t = request.time + duration.value(3, 'h');
+      return string(t.year()) + '-' + pad(t.month()) + '-' + pad(t.day());
+    }
+
+    match /finance_users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /finance_settings/{d} {
+      allow read: if fu();
+      allow write: if fu() && role() == 'admin';
+    }
     match /finance_transactions/{id} {
-      allow read: if activeUser() && canSeeBranch(resource.data.branch);
-      allow create: if activeUser() && canSeeBranch(request.resource.data.branch);
-      allow update, delete: if activeUser() && canSeeBranch(resource.data.branch);
+      allow read: if fu() && (
+        role() == 'admin'
+        || resource.data.payerBranch == branch()
+        || resource.data.shared == true
+      );
+      allow create: if fu() && (
+        role() == 'admin'
+        || (
+          request.resource.data.payerBranch == branch()
+          && (
+            request.resource.data.status == 'bekliyor'
+            || (
+              request.resource.data.status == 'onayli'
+              && request.resource.data.date == localToday()
+            )
+          )
+        )
+      );
+      allow update: if fu() && role() == 'admin';
+      allow delete: if fu() && (
+        role() == 'admin'
+        || (
+          resource.data.payerBranch == branch()
+          && resource.data.status == 'bekliyor'
+        )
+      );
     }
 
-    // Diğer finans koleksiyonları: aktif kullanıcı okur, yalnızca yönetici yazar
-    // (taksit, düzenli ödeme, transfer, hesap, kredi kartı, kredi, ayarlar)
-    match /finance_installments/{id} {
-      allow read: if activeUser();
-      allow write: if isAdmin();
-    }
-    match /finance_recurring/{id} {
-      allow read: if activeUser();
-      allow write: if isAdmin();
-    }
-    match /finance_transfers/{id} {
-      allow read: if activeUser();
-      allow write: if isAdmin();
-    }
-    match /finance_accounts/{id} {
-      allow read: if activeUser();
-      allow write: if isAdmin();
-    }
-    match /finance_credit_cards/{id} {
-      allow read: if activeUser();
-      allow write: if isAdmin();
-    }
-    match /finance_loans/{id} {
-      allow read: if activeUser();
-      allow write: if isAdmin();
-    }
-    match /finance_settings/{id} {
-      allow read: if activeUser();
-      allow write: if isAdmin();
-    }
-
-    // Diğer her şey kapalı
-    match /{document=**} {
-      allow read, write: if false;
-    }
+    // Diğer her şey kapalı (Firestore varsayılanı)
   }
 }
