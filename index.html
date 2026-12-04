@@ -4860,7 +4860,7 @@ function renderCTracking(){
     <td style="font-size:12px;white-space:nowrap">${c.bitisTarih?new Date(c.bitisTarih).toLocaleDateString('tr-TR'):'-'}</td>
     <td style="font-size:12px;color:#888;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.not||'-')}</td>
     <td><span class="badge badge-teal" style="font-size:11px">${esc(c.ekleyen)}</span></td>
-    <td>${isAdmin||c.ekleyenId===currentUser.id?`<button onclick="editContractFromTracking('${c.id}')" style="font-size:12px;padding:4px 8px;color:#1A5276" title="Düzenle"><i class="ti ti-pencil"></i></button><button onclick="deleteContractFromTracking('${c.id}')" style="font-size:12px;padding:4px 8px;color:#c00" title="Sil"><i class="ti ti-trash"></i></button>`:''}</td>
+    <td>${isAdmin||c.ekleyenId===currentUser.id?`<button onclick="editContractFromTracking('${c.id}')" style="font-size:12px;padding:4px 8px;color:#1A5276" title="Düzenle"><i class="ti ti-pencil"></i></button><button onclick="deleteContractFromTracking('${c.id}')" style="font-size:12px;padding:4px 8px;color:#c00" title="Sil"><i class="ti ti-trash"></i></button>`:'<span class="badge badge-blue" style="font-size:11px" title="Bölüşümlü kayıt: yalnızca görüntüleme">Ortak · salt okunur</span>'}</td>
   </tr>`).join('');
 }
 
