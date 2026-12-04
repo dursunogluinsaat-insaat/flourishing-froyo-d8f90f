@@ -6514,7 +6514,11 @@ async function deleteTalep(id){
 
 document.getElementById('rTarih').min=new Date().toISOString().split('T')[0];
 applySystemLogo();
-oturumuGeriYukle().then(ok=>{ if(ok) enterApp(); });
+// Oturum geri yüklenirken giriş ekranı kısa süre bile görünmesin.
+document.getElementById('loginScreen').classList.add('hidden');
+oturumuGeriYukle()
+  .then(ok=>{ if(ok) enterApp(); else document.getElementById('loginScreen').classList.remove('hidden'); })
+  .catch(err=>{ console.error('Oturum geri yükleme hatası:',err); document.getElementById('loginScreen').classList.remove('hidden'); });
 window.addEventListener('load', () => { initGDriveClient(); updateGDriveStatus(); });
 
 /* ============ VERİ YEDEKLEMEamE & GERİ YÜKLEME ============ */
