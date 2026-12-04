@@ -651,7 +651,7 @@ tr:hover td{background:#F4F9FC}
       <button class="tab" id="tabAddPortfolio" onclick="showTab('addPortfolio',this)"><i class="ti ti-plus"></i> Portföy Ekle</button>
       <button class="tab" onclick="showTab('appointments',this)"><i class="ti ti-calendar"></i> Randevular</button>
       <button class="tab" onclick="showTab('addAppointment',this)"><i class="ti ti-plus"></i> Randevu Ekle</button>
-      <button class="tab" id="tabCustomers" onclick="showTab('customers',this)"><i class="ti ti-user-plus"></i> Müşteri Kayıt</button>
+      <button class="tab" id="tabCustomers" onclick="showTab('customers',this)"><i class="ti ti-user-plus"></i> Müşteriler</button>
       <button class="tab" id="tabCTracking" onclick="showTab('ctracking',this)"><i class="ti ti-activity"></i> Müşteri Takip</button>
       <button class="tab" id="tabSales" onclick="showTab('sales',this)"><i class="ti ti-cash"></i> Satışlar</button>
       <button class="tab" id="tabRentals" onclick="showTab('rentals',this)"><i class="ti ti-key"></i> Kiralamalar</button>
@@ -1013,7 +1013,7 @@ tr:hover td{background:#F4F9FC}
     <div id="tab-customers" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
         <div class="section-title" style="margin-bottom:0;border:none;padding:0"><i class="ti ti-users"></i> Müşterilerim</div>
-        <button class="primary" onclick="showAddCustomerForm()"><i class="ti ti-plus"></i> Müşteri Ekle</button>
+        <button class="primary" onclick="showAddCustomerForm()"><i class="ti ti-plus"></i> Yeni Müşteri Ekle</button>
       </div>
 
       <!-- Müşteri Ekle Formu -->
@@ -6895,7 +6895,7 @@ const GUIDE_TOPICS=[
  {k:'portföy ekle yeni mülk ekle ilan ekle',t:'Portföy Ekle',tab:'addPortfolio',perm:'canViewPortfolio',a:'Portföy Ekle ekranında mülk sahibinin bilgilerini, mülkün özelliklerini ve gerekiyorsa tapu/sözleşme gibi belge ve fotoğraflarını girerek yeni kayıt oluşturursunuz.'},
  {k:'randevu takvim görüşme',t:'Randevular',tab:'appointments',a:'Randevular sekmesinde planlanan görüşmeleri görürsünüz. Yeni randevu için “Randevu Ekle” sekmesini kullanın. Sistem yaklaşan randevular için sizi hatırlatır.'},
  {k:'randevu ekle yeni randevu',t:'Randevu Ekle',tab:'addAppointment',a:'Randevu Ekle ekranında müşteriyi, tarihi ve saati seçerek yeni görüşme planlarsınız.'},
- {k:'müşteri musteri kayıt alıcı satıcı',t:'Müşteri Kayıt',tab:'customers',perm:'canViewCustomers',a:'Müşteri Kayıt ekranında alıcı, satıcı veya kiracı adaylarının iletişim ve talep bilgilerini kaydedersiniz. Yetkiniz yoksa yalnızca kendi eklediğiniz müşterileri görürsünüz.'},
+ {k:'müşteri musteri kayıt alıcı satıcı',t:'Müşteriler',tab:'customers',perm:'canViewCustomers',a:'Müşteri Kayıt ekranında alıcı, satıcı veya kiracı adaylarının iletişim ve talep bilgilerini kaydedersiniz. Yetkiniz yoksa yalnızca kendi eklediğiniz müşterileri görürsünüz.'},
  {k:'takip müşteri takip görüşme notu',t:'Müşteri Takip',tab:'ctracking',perm:'canViewCustomers',a:'Müşteri Takip, müşterilerle yapılan görüşmelerin ve sürecin takip edildiği bölümdür. Kayıtlara tıklayarak düzenleme yapabilirsiniz.'},
  {k:'satış satis',t:'Satışlar',tab:'sales',a:'Satışlar sekmesi, gerçekleşen satış işlemlerinizi takip etmeniz içindir.'},
  {k:'kira kiralama kiracı',t:'Kiralamalar',tab:'rentals',a:'Kiralamalar sekmesi, kiralama işlemlerinizi takip etmeniz içindir.'},
