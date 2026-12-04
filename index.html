@@ -4480,7 +4480,6 @@ window.fsAuthReady = (async function(){
     const { initializeApp, getApps } = await import("https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js");
     const { getFirestore } = await import("https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js");
     const { getAuth } = await import("https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js");
-    const { getStorage } = await import("https://www.gstatic.com/firebasejs/11.0.0/firebase-storage.js");
 
     const firebaseConfig = {
   apiKey: "AIzaSyBL_tANuBKM4mcnVzPfJXNF1M6k92OLi0U",
@@ -4496,7 +4495,6 @@ window.fsAuthReady = (async function(){
     const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
     window.fsDb = getFirestore(app);
     window.fsAuth = getAuth(app);
-    window.fsStorage = getStorage(app);
     return true;
   } catch (error) {
     console.error("Firebase başlatma hatası:", error);
@@ -6820,72 +6818,6 @@ function updateBackupStats(){
      fonksiyonu bu isimleri doğrudan çağırabilir; ayrıca window'a da eklendi.
      ============================================================================ -->
 <script>
-  // 2) ÇOKLU FOTOĞRAF VE BELGE YÜKLEME (STORAGE) ---------------------------
-  // Seçilen dosyaları "crm_portfoy_dosyalari/" klasörüne yükler, indirme
-  // URL'lerini bir dizi halinde döner.
-  async function dosyalariYukle(dosyaListesi){
-    const dosyalar = Array.from(dosyaListesi || []);
-    if (dosyalar.length === 0) return [];
-    const ready = await window.fsAuthReady;
-    if(!ready || !window.fsStorage) throw new Error('Firebase Storage bağlantısı kurulamadı.');
-    const { ref: storageRef, uploadBytes, getDownloadURL } =
-      await import('https://www.gstatic.com/firebasejs/11.0.0/firebase-storage.js');
-    const yuklemeIslemleri = dosyalar.map(async (dosya) => {
-      const benzersizAd = `${Date.now()}_${dosya.name}`;
-      const dosyaYolu = storageRef(window.fsStorage, `crm_portfoy_dosyalari/${benzersizAd}`);
-      const yuklemeSonucu = await uploadBytes(dosyaYolu, dosya);
-      const indirmeUrl = await getDownloadURL(yuklemeSonucu.ref);
-      return { ad: dosya.name, tur: dosya.type, boyut: dosya.size, url: indirmeUrl };
-    });
-    return Promise.all(yuklemeIslemleri);
-  }
-
-  // 3) PORTFÖYÜ SİSTEM VERİTABANINA KAYDETME (FIRESTORE WRITE) -------------
-  async function portfoyKaydet(portfoyVerisi, dosyaListesi){
-    const ready = await window.fsAuthReady;
-    if(!ready || !window.fsDb) throw new Error('Firebase bağlantısı kurulamadı.');
-    const { collection, addDoc, serverTimestamp } =
-      await import('https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js');
-    const yuklenenDosyalar = await dosyalariYukle(dosyaListesi);
-    const yeniPortfoy = {
-      mulkTipi: portfoyVerisi.mulkTipi || "",
-      durum: portfoyVerisi.durum || "",
-      fiyat: portfoyVerisi.fiyat || "",
-      baslik: portfoyVerisi.baslik || "",
-      malikAdSoyad: portfoyVerisi.malikAdSoyad || "",
-      malikTc: portfoyVerisi.malikTc || "",
-      telefon: portfoyVerisi.telefon || "",
-      eposta: portfoyVerisi.eposta || "",
-      adres: portfoyVerisi.adres || "",
-      il: portfoyVerisi.il || "",
-      ilce: portfoyVerisi.ilce || "",
-      mahalle: portfoyVerisi.mahalle || "",
-      aciklama: portfoyVerisi.aciklama || "",
-      dosyalar: yuklenenDosyalar,
-      ekleyen: portfoyVerisi.ekleyen || "",
-      ekleyenId: portfoyVerisi.ekleyenId || "",
-      olusturmaTarihi: serverTimestamp()
-    };
-    const eklenenBelge = await addDoc(collection(window.fsDb, "portfoyler"), yeniPortfoy);
-    return eklenenBelge.id;
-  }
-
-  // 4) ŞİRKET İÇİ PORTFÖY LİSTESİ (FIRESTORE READ) --------------------------
-  async function portfoyleriGetir(){
-    const ready = await window.fsAuthReady;
-    if(!ready || !window.fsDb) return [];
-    const { collection, getDocs, query, orderBy } =
-      await import('https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js');
-    const portfoySorgusu = query(collection(window.fsDb, "portfoyler"), orderBy("olusturmaTarihi", "desc"));
-    const anlikGoruntu = await getDocs(portfoySorgusu);
-    return anlikGoruntu.docs.map((belge) => ({ id: belge.id, ...belge.data() }));
-  }
-
-  // Fonksiyonlar zaten klasik script içinde tanımlandığı için otomatik
-  // olarak window üzerinde erişilebilir; yine de netlik için açıkça ekliyoruz.
-  window.firebaseDosyalariYukle = dosyalariYukle;
-  window.firebasePortfoyKaydet = portfoyKaydet;
-  window.firebasePortfoyleriGetir = portfoyleriGetir;
 // Sözleşme oluşturma fonksiyonu yukarıdaki ana uygulama içinde tanımlıdır; burada tekrar tanımlanmaz.
 </script>
 
