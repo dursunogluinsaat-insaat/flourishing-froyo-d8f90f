@@ -4900,6 +4900,12 @@ function deleteContractFromTracking(id){
 
 /* ============ DANIŞMANLAR ============ */
 function consultantKey(c){return String(c.memberId||c.id||'');}
+// Yönetici tüm danışmanları görür; üye yalnızca kendi bağlı danışman kaydını görür.
+function danismanGorunur(c){
+  if(!currentUser||!c) return false;
+  if(currentUser.role==='admin') return true;
+  return (!!c.uid && c.uid===currentUser.uid) || (c.memberId!=null && String(c.memberId)===String(currentUser.id));
+}
 function consultantName(c){return c.adSoyad||c.name||[c.ad,c.soyad].filter(Boolean).join(' ')||'-';}
 function fillConsultantMemberSelect(){
   const sel=document.getElementById('consultantMemberSelect');
@@ -4922,7 +4928,7 @@ function addConsultantFromMember(){
   const m=members.find(x=>String(x.id)===String(id));
   if(!m){showToast('Lütfen bir üye seçin','red');return;}
   if(consultants.some(c=>String(c.memberId)===String(m.id))){showToast('Bu üye zaten danışman','red');return;}
-  consultants.unshift({id:'m_'+m.id,memberId:m.id,adSoyad:[m.ad,m.soyad].filter(Boolean).join(' ')||m.username||'',tel:m.tel||'',email:m.email||'',sube:document.getElementById('consultantBranch').value.trim(),source:'Üye'});
+  consultants.unshift({id:'m_'+m.id,memberId:m.id,uid:m.uid||'',adSoyad:[m.ad,m.soyad].filter(Boolean).join(' ')||m.username||'',tel:m.tel||'',email:m.email||'',sube:document.getElementById('consultantBranch').value.trim(),source:'Üye'});
   saveConsultants(); document.getElementById('consultantAddBox').classList.add('hidden'); renderConsultants(); showToast('Danışman eklendi','green');
 }
 function addManualConsultant(){
@@ -4938,10 +4944,11 @@ function deleteConsultant(id){
 }
 function renderConsultants(){
   const tb=document.getElementById('consultantsTable'); if(!tb)return;
-  if(!consultants.length){tb.innerHTML='<tr><td colspan="8" style="text-align:center;color:#aaa;padding:1.5rem">Henüz danışman eklenmedi</td></tr>';return;}
-  tb.innerHTML=consultants.map(c=>{const id=consultantKey(c),sales=contracts.filter(x=>x.tur==='Satış Sözleşmesi'&&String(x.danismanId||'')===id&&x.sonuc==='Tamamlandı').length,rents=contracts.filter(x=>x.tur==='Kira Sözleşmesi'&&String(x.danismanId||'')===id&&x.sonuc==='Tamamlandı').length;return `<tr><td style="font-weight:600">${esc(consultantName(c))}</td><td>${esc(c.tel||'-')}</td><td>${esc(c.email||'-')}</td><td>${esc(c.sube||'-')}</td><td><span class="badge badge-blue">${esc(c.source||'Manuel')}</span></td><td>${sales}</td><td>${rents}</td><td><button onclick="deleteConsultant('${esc(id)}')" style="font-size:12px;padding:4px 8px;color:#c00"><i class="ti ti-trash"></i></button></td></tr>`;}).join('');
+  const liste=consultants.filter(danismanGorunur);
+  if(!liste.length){tb.innerHTML='<tr><td colspan="8" style="text-align:center;color:#aaa;padding:1.5rem">Henüz danışman eklenmedi</td></tr>';return;}
+  tb.innerHTML=liste.map(c=>{const id=consultantKey(c),sales=contracts.filter(x=>x.tur==='Satış Sözleşmesi'&&String(x.danismanId||'')===id&&x.sonuc==='Tamamlandı').length,rents=contracts.filter(x=>x.tur==='Kira Sözleşmesi'&&String(x.danismanId||'')===id&&x.sonuc==='Tamamlandı').length;return `<tr><td style="font-weight:600">${esc(consultantName(c))}</td><td>${esc(c.tel||'-')}</td><td>${esc(c.email||'-')}</td><td>${esc(c.sube||'-')}</td><td><span class="badge badge-blue">${esc(c.source||'Manuel')}</span></td><td>${sales}</td><td>${rents}</td><td><button onclick="deleteConsultant('${esc(id)}')" style="font-size:12px;padding:4px 8px;color:#c00"><i class="ti ti-trash"></i></button></td></tr>`;}).join('');
 }
-function consultantOptions(selected){return '<option value="">— Danışman seçin —</option>'+consultants.map(c=>`<option value="${esc(consultantKey(c))}" ${String(selected||'')===consultantKey(c)?'selected':''}>${esc(consultantName(c))}</option>`).join('');}
+function consultantOptions(selected){return '<option value="">— Danışman seçin —</option>'+consultants.filter(danismanGorunur).map(c=>`<option value="${esc(consultantKey(c))}" ${String(selected||'')===consultantKey(c)?'selected':''}>${esc(consultantName(c))}</option>`).join('');}
 function assignConsultant(contractId, consultantId){
   const c=contracts.find(x=>String(x.id)===String(contractId)); if(!c)return;
   const d=consultants.find(x=>consultantKey(x)===String(consultantId));
@@ -7290,7 +7297,7 @@ function renderIslemTablo(){
         satSnap,
         getDocs(collection(window.fsDb,KIRALAMA_COL)),
         getDocs(collection(window.fsDb,SOZLESME_COL)),
-        getDocs(collection(window.fsDb,DANISMAN_COL))
+        (_admin?getDocs(collection(window.fsDb,DANISMAN_COL)):(_uid?getDocs(query(collection(window.fsDb,DANISMAN_COL),where('uid','==',_uid))):Promise.resolve({docs:[]})))
       ]);
       const cloudM=mc.docs.map(d=>d.data()||{});
       const cloudT=tc.docs.map(d=>d.data()||{});
@@ -7426,6 +7433,9 @@ function renderIslemTablo(){
   // Danışmanlarda bulut tek kaynaktır. Eski bir cihazın localStorage listesi,
   // bulutta silinmiş danışmanları tekrar silindi=false yaparak canlandıramaz.
   window.crmBulutDanismanlariKaydet=async function(){
+    // Danışman kayıtlarını yalnızca yönetici yazar; üyelerin yazma izni yoktur.
+    if(!(typeof currentUser!=='undefined'&&currentUser&&currentUser.role==='admin')) return;
+    (consultants||[]).forEach(c=>{ if(c&&!c.uid&&c.memberId!=null){ const m=(members||[]).find(x=>String(x.id)===String(c.memberId)&&x.uid); if(m) c.uid=m.uid; } });
     const {collection,getDocs,doc,setDoc,serverTimestamp}=await _mods();
     const snap=await getDocs(collection(window.fsDb,DANISMAN_COL));
     const cloudById=new Map();
