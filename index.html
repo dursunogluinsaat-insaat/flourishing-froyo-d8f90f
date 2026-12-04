@@ -3768,6 +3768,12 @@ function musteriTaraAdres(m){
 function addCustomer(){
   const ad=document.getElementById('cAd').value.trim();
   if(!ad){showToast('Müşteri adı zorunlu','red');return;}
+  // Aynı telefonla kayıtlı müşteri varsa uyar; kullanıcı isterse yine de ekleyebilir.
+  const telRakam=(document.getElementById('cTel').value||'').replace(/\D/g,'');
+  if(telRakam.length>=10){
+    const benzer=customers.find(c=>String(c.tel||'').replace(/\D/g,'')===telRakam);
+    if(benzer && !confirm(`Bu telefonla kayıtlı bir müşteri var: ${benzer.ad}. Yine de yeni müşteri eklensin mi?`)) return;
+  }
   customers.push({
     id:Date.now(),ad,
     tel:document.getElementById('cTel').value,
@@ -6848,7 +6854,7 @@ function sahiplikleriOtomatikEsle(){
   };
   isle(talepkayitlari); isle(portfolios); isle(contracts.filter(c=>c.tur==='Satış Sözleşmesi'));
   saveTalep(); save(); saveContracts();
-  showToast(`${esleşen} kayıt eşleştirildi, ${kalan} kayıt eşleşmedi`,kalan?'amber':'green');
+  showToast(`${esleşen} kayıt eşleştirildi, ${kalan} kayıt eşleşmedi`,kalan?'blue':'green');
   return {esleşen,kalan};
 }
 function updateBackupInfo(){
