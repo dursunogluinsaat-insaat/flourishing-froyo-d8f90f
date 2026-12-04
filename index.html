@@ -1603,19 +1603,18 @@ tr:hover td{background:#F4F9FC}
             </div>
           </div>
 
+          <!-- BÜTÇE (Daire, Arsa, Tarla) -->
+          <div id="tButceWrap" class="hidden" style="background:#F4F6F8;border:1px solid #D5DBDB;border-radius:10px;padding:12px;margin-bottom:10px">
+            <div style="font-size:13px;font-weight:600;color:#2C3E50;margin-bottom:10px"><i class="ti ti-coin"></i> Bütçe Aralığı</div>
+            <div class="grid2">
+              <div><label>Bütçe Alt Sınır (₺)</label><input type="text" id="tButceMin" placeholder="ör. 1.000.000" oninput="formatFiyat(this)"/></div>
+              <div><label>Bütçe Üst Sınır (₺)</label><input type="text" id="tButceMax" placeholder="ör. 4.000.000" oninput="formatFiyat(this)"/></div>
+            </div>
+          </div>
+
           <!-- DAİRE (Satılık & Kiralık) -->
           <div id="tDaireWrap" class="hidden" style="background:#EAF3DE;border:1px solid #A9DFBF;border-radius:10px;padding:12px">
             <div style="font-size:13px;font-weight:600;color:#1E6A2E;margin-bottom:10px"><i class="ti ti-building"></i> Daire Arama Kriterleri</div>
-            <div class="grid2" style="margin-bottom:10px">
-              <div>
-                <label>Bütçe Alt Sınır (₺)</label>
-                <input type="text" id="tButceMin" placeholder="ör. 2.000.000" oninput="formatFiyat(this)"/>
-              </div>
-              <div>
-                <label>Bütçe Üst Sınır (₺)</label>
-                <input type="text" id="tButceMax" placeholder="ör. 4.000.000" oninput="formatFiyat(this)"/>
-              </div>
-            </div>
             <div style="margin-bottom:10px">
               <label>Daire Seçenekleri (birden fazla seçilebilir)</label>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px" id="tDaireSecenekler">
@@ -1650,10 +1649,6 @@ tr:hover td{background:#F4F9FC}
               <div><label>Minimum m²</label><input type="text" id="tArsaM2Min" placeholder="ör. 500 m²"/></div>
               <div><label>Maksimum m²</label><input type="text" id="tArsaM2Max" placeholder="ör. 2000 m²"/></div>
             </div>
-            <div class="grid2">
-              <div><label>Bütçe Alt Sınır (₺)</label><input type="text" id="tArsaBudMin" placeholder="ör. 1.000.000" oninput="formatFiyat(this)"/></div>
-              <div><label>Bütçe Üst Sınır (₺)</label><input type="text" id="tArsaBudMax" placeholder="ör. 5.000.000" oninput="formatFiyat(this)"/></div>
-            </div>
             <div style="margin-top:10px">
               <label>Arsa Özellikleri</label>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
@@ -1673,10 +1668,6 @@ tr:hover td{background:#F4F9FC}
               <div><label>Minimum Dönüm / m²</label><input type="text" id="tTarlaMin" placeholder="ör. 5 dönüm / 5000 m²"/></div>
               <div><label>Maksimum Dönüm / m²</label><input type="text" id="tTarlaMax" placeholder="ör. 20 dönüm"/></div>
             </div>
-            <div class="grid2">
-              <div><label>Bütçe Alt Sınır (₺)</label><input type="text" id="tTarlaBudMin" placeholder="ör. 500.000" oninput="formatFiyat(this)"/></div>
-              <div><label>Bütçe Üst Sınır (₺)</label><input type="text" id="tTarlaBudMax" placeholder="ör. 3.000.000" oninput="formatFiyat(this)"/></div>
-            </div>
             <div style="margin-top:10px">
               <label>Tarla Özellikleri</label>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
@@ -1691,11 +1682,6 @@ tr:hover td{background:#F4F9FC}
           <!-- KAT KARŞILIĞI ARSA VERİCİ -->
           <div id="tKatKarsiligiVericWrap" class="hidden" style="background:#EEEDFE;border:1px solid #C3B1E1;border-radius:10px;padding:12px">
             <div style="font-size:13px;font-weight:600;color:#3C3489;margin-bottom:10px"><i class="ti ti-home-share"></i> Kat Karşılığı Arsa Bilgileri</div>
-            <div class="grid3" style="margin-bottom:10px">
-              <div><label>İl</label><input type="text" id="tKKVIl" placeholder="ör. Konya"/></div>
-              <div><label>İlçe</label><input type="text" id="tKKVIlce" placeholder="ör. Meram"/></div>
-              <div><label>Mahalle</label><input type="text" id="tKKVMahalle" placeholder="ör. Ladik"/></div>
-            </div>
             <div class="grid2" style="margin-bottom:10px">
               <div><label>Arsa m²</label><input type="text" id="tKKVArsaM2" placeholder="ör. 800 m²"/></div>
               <div><label>Mevcut Yapı / Durum</label><input type="text" id="tKKVYapi" placeholder="ör. Müstakil ev, boş arsa"/></div>
@@ -1719,11 +1705,6 @@ tr:hover td{background:#F4F9FC}
           <!-- KAT KARŞILIĞI ARAYAN MÜTEAHHİT -->
           <div id="tMutahhitWrap" class="hidden" style="background:#D1F2EB;border:1px solid #76D7C4;border-radius:10px;padding:12px">
             <div style="font-size:13px;font-weight:600;color:#0E6655;margin-bottom:10px"><i class="ti ti-building-factory"></i> Müteahhit — Kat Karşılığı Arsa Arama</div>
-            <div class="grid3" style="margin-bottom:10px">
-              <div><label>Aradığı İl</label><input type="text" id="tMTIl" placeholder="ör. Konya"/></div>
-              <div><label>İlçe</label><input type="text" id="tMTIlce" placeholder="ör. Selçuklu"/></div>
-              <div><label>Mahalle</label><input type="text" id="tMTMahalle" placeholder="ör. Ferhuniye"/></div>
-            </div>
             <div class="grid2" style="margin-bottom:10px">
               <div><label>Minimum Arsa m²</label><input type="text" id="tMTArsaM2Min" placeholder="ör. 500 m²"/></div>
               <div><label>Maksimum Arsa m²</label><input type="text" id="tMTArsaM2Max" placeholder="ör. 2000 m²"/></div>
@@ -1821,13 +1802,18 @@ tr:hover td{background:#F4F9FC}
             </div>
           </div>
 
+          <!-- Bütçe (Daire, Arsa, Tarla) -->
+          <div id="etButceWrap" class="hidden" style="background:#F4F6F8;border:1px solid #D5DBDB;border-radius:10px;padding:12px;margin-bottom:10px">
+            <div style="font-size:13px;font-weight:600;color:#2C3E50;margin-bottom:10px"><i class="ti ti-coin"></i> Bütçe Aralığı</div>
+            <div class="grid2">
+              <div><label>Bütçe Alt Sınır (₺)</label><input type="text" id="etButceMin" oninput="formatFiyat(this)"/></div>
+              <div><label>Bütçe Üst Sınır (₺)</label><input type="text" id="etButceMax" oninput="formatFiyat(this)"/></div>
+            </div>
+          </div>
+
           <!-- Daire -->
           <div id="etDaireWrap" class="hidden" style="background:#EAF3DE;border:1px solid #A9DFBF;border-radius:10px;padding:12px">
             <div style="font-size:13px;font-weight:600;color:#1E6A2E;margin-bottom:10px"><i class="ti ti-building"></i> Daire Kriterleri</div>
-            <div class="grid2" style="margin-bottom:10px">
-              <div><label>Bütçe Alt Sınır (₺)</label><input type="text" id="etButceMin" oninput="formatFiyat(this)"/></div>
-              <div><label>Bütçe Üst (₺)</label><input type="text" id="etButceMax" oninput="formatFiyat(this)"/></div>
-            </div>
             <div style="margin-bottom:10px">
               <label>Daire Seçenekleri</label>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px" id="etDaireSecenekler">
@@ -1856,10 +1842,6 @@ tr:hover td{background:#F4F9FC}
               <div><label>Min m²</label><input type="text" id="etArsaM2Min" placeholder="ör. 500 m²"/></div>
               <div><label>Max m²</label><input type="text" id="etArsaM2Max" placeholder="ör. 2000 m²"/></div>
             </div>
-            <div class="grid2">
-              <div><label>Bütçe Alt Sınır (₺)</label><input type="text" id="etArsaBudMin" oninput="formatFiyat(this)"/></div>
-              <div><label>Bütçe Üst (₺)</label><input type="text" id="etArsaBudMax" oninput="formatFiyat(this)"/></div>
-            </div>
             <div style="margin-top:10px">
               <label>Arsa Özellikleri</label>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
@@ -1879,10 +1861,6 @@ tr:hover td{background:#F4F9FC}
               <div><label>Min Dönüm/m²</label><input type="text" id="etTarlaMin" placeholder="ör. 5 dönüm"/></div>
               <div><label>Max Dönüm/m²</label><input type="text" id="etTarlaMax" placeholder="ör. 20 dönüm"/></div>
             </div>
-            <div class="grid2">
-              <div><label>Bütçe Alt Sınır (₺)</label><input type="text" id="etTarlaBudMin" oninput="formatFiyat(this)"/></div>
-              <div><label>Bütçe Üst (₺)</label><input type="text" id="etTarlaBudMax" oninput="formatFiyat(this)"/></div>
-            </div>
             <div style="margin-top:10px">
               <label>Tarla Özellikleri</label>
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">
@@ -1897,11 +1875,6 @@ tr:hover td{background:#F4F9FC}
           <!-- Kat Karşılığı Arsa Veren -->
           <div id="etKKVWrap" class="hidden" style="background:#EEEDFE;border:1px solid #C3B1E1;border-radius:10px;padding:12px">
             <div style="font-size:13px;font-weight:600;color:#3C3489;margin-bottom:10px"><i class="ti ti-home-share"></i> Kat Karşılığı Arsa Bilgileri</div>
-            <div class="grid3" style="margin-bottom:10px">
-              <div><label>İl</label><input type="text" id="etKKVIl"/></div>
-              <div><label>İlçe</label><input type="text" id="etKKVIlce"/></div>
-              <div><label>Mahalle</label><input type="text" id="etKKVMahalle"/></div>
-            </div>
             <div class="grid2" style="margin-bottom:10px">
               <div><label>Arsa m²</label><input type="text" id="etKKVArsaM2"/></div>
               <div><label>Mevcut Yapı</label><input type="text" id="etKKVYapi"/></div>
@@ -1916,11 +1889,6 @@ tr:hover td{background:#F4F9FC}
           <!-- Müteahhit -->
           <div id="etMutahhitWrap" class="hidden" style="background:#D1F2EB;border:1px solid #76D7C4;border-radius:10px;padding:12px">
             <div style="font-size:13px;font-weight:600;color:#0E6655;margin-bottom:10px"><i class="ti ti-building-factory"></i> Müteahhit Bilgileri</div>
-            <div class="grid3" style="margin-bottom:10px">
-              <div><label>İl</label><input type="text" id="etMTIl"/></div>
-              <div><label>İlçe</label><input type="text" id="etMTIlce"/></div>
-              <div><label>Mahalle</label><input type="text" id="etMTMahalle"/></div>
-            </div>
             <div class="grid2" style="margin-bottom:10px">
               <div><label>Min m²</label><input type="text" id="etMTArsaM2Min"/></div>
               <div><label>Max m²</label><input type="text" id="etMTArsaM2Max"/></div>
@@ -5963,11 +5931,11 @@ function showAddTalepForm(){
   f.classList.toggle('hidden');
   if(!f.classList.contains('hidden')){
     ['tAd','tTel','tEmail','tNot','tButceMin','tButceMax','tOdaSayisi','tNetM2',
-     'tArsaM2Min','tArsaM2Max','tArsaBudMin','tArsaBudMax',
-     'tTarlaMin','tTarlaMax','tTarlaBudMin','tTarlaBudMax',
+     'tArsaM2Min','tArsaM2Max',
+     'tTarlaMin','tTarlaMax',
      'tIl','tIlce','tMahalle',
-     'tKKVIl','tKKVIlce','tKKVMahalle','tKKVArsaM2','tKKVYapi','tKKVArsaPay','tKKVDaireSayisi','tKKVNot',
-     'tMTIl','tMTIlce','tMTMahalle','tMTArsaM2Min','tMTArsaM2Max','tMTArsaPay','tMTDaireSayisi','tMTFirma','tMTReferans','tMTNot'
+     'tKKVArsaM2','tKKVYapi','tKKVArsaPay','tKKVDaireSayisi','tKKVNot',
+     'tMTArsaM2Min','tMTArsaM2Max','tMTArsaPay','tMTDaireSayisi','tMTFirma','tMTReferans','tMTNot'
     ].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
     document.querySelectorAll('.tDaireOpt,.tArsaOpt,.tTarlaOpt').forEach(cb=>cb.checked=false);
     document.getElementById('tKategori').value='';
@@ -5978,22 +5946,14 @@ function showAddTalepForm(){
 
 function talepKategoriDegisti(){
   const kat=document.getElementById('tKategori').value;
-  ['tLokasyonWrap','tDaireWrap','tArsaWrap','tTarlaWrap','tKatKarsiligiVericWrap','tMutahhitWrap']
+  ['tLokasyonWrap','tButceWrap','tDaireWrap','tArsaWrap','tTarlaWrap','tKatKarsiligiVericWrap','tMutahhitWrap']
     .forEach(id=>document.getElementById(id).classList.add('hidden'));
-  if(kat==='satilik_daire'||kat==='kiralik_daire'){
-    document.getElementById('tLokasyonWrap').classList.remove('hidden');
-    document.getElementById('tDaireWrap').classList.remove('hidden');
-  } else if(kat==='arsa'){
-    document.getElementById('tLokasyonWrap').classList.remove('hidden');
-    document.getElementById('tArsaWrap').classList.remove('hidden');
-  } else if(kat==='tarla'){
-    document.getElementById('tLokasyonWrap').classList.remove('hidden');
-    document.getElementById('tTarlaWrap').classList.remove('hidden');
-  } else if(kat==='kat_karsılıgı_arsa_veren'){
-    document.getElementById('tKatKarsiligiVericWrap').classList.remove('hidden');
-  } else if(kat==='mutahhit'){
-    document.getElementById('tMutahhitWrap').classList.remove('hidden');
-  }
+  const lokasyonKat=['satilik_daire','kiralik_daire','arsa','tarla','kat_karsılıgı_arsa_veren','mutahhit'];
+  const butceKat=['satilik_daire','kiralik_daire','arsa','tarla'];
+  const kategoriWrap={'satilik_daire':'tDaireWrap','kiralik_daire':'tDaireWrap','arsa':'tArsaWrap','tarla':'tTarlaWrap','kat_karsılıgı_arsa_veren':'tKatKarsiligiVericWrap','mutahhit':'tMutahhitWrap'};
+  if(lokasyonKat.includes(kat)) document.getElementById('tLokasyonWrap').classList.remove('hidden');
+  if(butceKat.includes(kat)) document.getElementById('tButceWrap').classList.remove('hidden');
+  if(kategoriWrap[kat]) document.getElementById(kategoriWrap[kat]).classList.remove('hidden');
 }
 
 function addTalep(){
@@ -6030,8 +5990,8 @@ function addTalep(){
     rec.mahalle=document.getElementById('tMahalle').value.trim();
     rec.arsaM2Min=document.getElementById('tArsaM2Min').value.trim();
     rec.arsaM2Max=document.getElementById('tArsaM2Max').value.trim();
-    rec.butceMin=document.getElementById('tArsaBudMin').value.trim();
-    rec.butceMax=document.getElementById('tArsaBudMax').value.trim();
+    rec.butceMin=document.getElementById('tButceMin').value.trim();
+    rec.butceMax=document.getElementById('tButceMax').value.trim();
     rec.arsaOzellik=[...document.querySelectorAll('.tArsaOpt:checked')].map(c=>c.value);
   } else if(kat==='tarla'){
     rec.il=document.getElementById('tIl').value.trim();
@@ -6039,22 +5999,22 @@ function addTalep(){
     rec.mahalle=document.getElementById('tMahalle').value.trim();
     rec.tarlaMin=document.getElementById('tTarlaMin').value.trim();
     rec.tarlaMax=document.getElementById('tTarlaMax').value.trim();
-    rec.butceMin=document.getElementById('tTarlaBudMin').value.trim();
-    rec.butceMax=document.getElementById('tTarlaBudMax').value.trim();
+    rec.butceMin=document.getElementById('tButceMin').value.trim();
+    rec.butceMax=document.getElementById('tButceMax').value.trim();
     rec.tarlaOzellik=[...document.querySelectorAll('.tTarlaOpt:checked')].map(c=>c.value);
   } else if(kat==='kat_karsılıgı_arsa_veren'){
-    rec.il=document.getElementById('tKKVIl').value.trim();
-    rec.ilce=document.getElementById('tKKVIlce').value.trim();
-    rec.mahalle=document.getElementById('tKKVMahalle').value.trim();
+    rec.il=document.getElementById('tIl').value.trim();
+    rec.ilce=document.getElementById('tIlce').value.trim();
+    rec.mahalle=document.getElementById('tMahalle').value.trim();
     rec.arsaM2=document.getElementById('tKKVArsaM2').value.trim();
     rec.mevcutYapi=document.getElementById('tKKVYapi').value.trim();
     rec.arsaPay=document.getElementById('tKKVArsaPay').value.trim();
     rec.daireSayisi=document.getElementById('tKKVDaireSayisi').value.trim();
     rec.kkNot=document.getElementById('tKKVNot').value.trim();
   } else if(kat==='mutahhit'){
-    rec.il=document.getElementById('tMTIl').value.trim();
-    rec.ilce=document.getElementById('tMTIlce').value.trim();
-    rec.mahalle=document.getElementById('tMTMahalle').value.trim();
+    rec.il=document.getElementById('tIl').value.trim();
+    rec.ilce=document.getElementById('tIlce').value.trim();
+    rec.mahalle=document.getElementById('tMahalle').value.trim();
     rec.arsaM2Min=document.getElementById('tMTArsaM2Min').value.trim();
     rec.arsaM2Max=document.getElementById('tMTArsaM2Max').value.trim();
     rec.arsaPay=document.getElementById('tMTArsaPay').value.trim();
@@ -6360,10 +6320,11 @@ function editTalep(id){
     if(el) el.value=t[f.toLowerCase()]||'';
   });
 
+  // Bütçe (daire, arsa, tarla ortak alan)
+  document.getElementById('etButceMin').value=t.butceMin||'';
+  document.getElementById('etButceMax').value=t.butceMax||'';
   // Daire
   if(t.kategori==='satilik_daire'||t.kategori==='kiralik_daire'){
-    document.getElementById('etButceMin').value=t.butceMin||'';
-    document.getElementById('etButceMax').value=t.butceMax||'';
     document.getElementById('etOdaSayisi').value=t.odaSayisi||'';
     document.getElementById('etNetM2').value=t.netM2||'';
     document.querySelectorAll('.etDaireOpt').forEach(cb=>{cb.checked=(t.daireSecenekler||[]).includes(cb.value);});
@@ -6372,30 +6333,23 @@ function editTalep(id){
   if(t.kategori==='arsa'){
     document.getElementById('etArsaM2Min').value=t.arsaM2Min||'';
     document.getElementById('etArsaM2Max').value=t.arsaM2Max||'';
-    document.getElementById('etArsaBudMin').value=t.butceMin||'';
-    document.getElementById('etArsaBudMax').value=t.butceMax||'';
     document.querySelectorAll('.etArsaOpt').forEach(cb=>{cb.checked=(t.arsaOzellik||[]).includes(cb.value);});
   }
   // Tarla
   if(t.kategori==='tarla'){
     document.getElementById('etTarlaMin').value=t.tarlaMin||'';
     document.getElementById('etTarlaMax').value=t.tarlaMax||'';
-    document.getElementById('etTarlaBudMin').value=t.butceMin||'';
-    document.getElementById('etTarlaBudMax').value=t.butceMax||'';
     document.querySelectorAll('.etTarlaOpt').forEach(cb=>{cb.checked=(t.tarlaOzellik||[]).includes(cb.value);});
   }
   // Kat Karşılığı Veren
   if(t.kategori==='kat_karsılıgı_arsa_veren'){
-    ['etKKVIl','etKKVIlce','etKKVMahalle','etKKVArsaM2','etKKVYapi','etKKVArsaPay','etKKVDaireSayisi','etKKVNot']
+    ['etKKVArsaM2','etKKVYapi','etKKVArsaPay','etKKVDaireSayisi','etKKVNot']
       .forEach(id2=>{
         const key=id2.replace('etKKV','').charAt(0).toLowerCase()+id2.replace('etKKV','').slice(1);
         const fieldMap={il:'il',ilce:'ilce',mahalle:'mahalle',arsaM2:'arsaM2',yapi:'mevcutYapi',arsaPay:'arsaPay',daireSayisi:'daireSayisi',not:'kkNot'};
         const el=document.getElementById(id2);
         if(el) el.value=t[fieldMap[key.replace('etKKV','')]]||t[key]||'';
       });
-    document.getElementById('etKKVIl').value=t.il||'';
-    document.getElementById('etKKVIlce').value=t.ilce||'';
-    document.getElementById('etKKVMahalle').value=t.mahalle||'';
     document.getElementById('etKKVArsaM2').value=t.arsaM2||'';
     document.getElementById('etKKVYapi').value=t.mevcutYapi||'';
     document.getElementById('etKKVArsaPay').value=t.arsaPay||'';
@@ -6404,9 +6358,6 @@ function editTalep(id){
   }
   // Müteahhit
   if(t.kategori==='mutahhit'){
-    document.getElementById('etMTIl').value=t.il||'';
-    document.getElementById('etMTIlce').value=t.ilce||'';
-    document.getElementById('etMTMahalle').value=t.mahalle||'';
     document.getElementById('etMTArsaM2Min').value=t.arsaM2Min||'';
     document.getElementById('etMTArsaM2Max').value=t.arsaM2Max||'';
     document.getElementById('etMTArsaPay').value=t.arsaPay||'';
@@ -6419,22 +6370,14 @@ function editTalep(id){
 
 function editTalepKategoriDegisti(){
   const kat=document.getElementById('etKategori').value;
-  ['etLokasyonWrap','etDaireWrap','etArsaWrap','etTarlaWrap','etKKVWrap','etMutahhitWrap']
+  ['etLokasyonWrap','etButceWrap','etDaireWrap','etArsaWrap','etTarlaWrap','etKKVWrap','etMutahhitWrap']
     .forEach(id=>document.getElementById(id).classList.add('hidden'));
-  if(kat==='satilik_daire'||kat==='kiralik_daire'){
-    document.getElementById('etLokasyonWrap').classList.remove('hidden');
-    document.getElementById('etDaireWrap').classList.remove('hidden');
-  } else if(kat==='arsa'){
-    document.getElementById('etLokasyonWrap').classList.remove('hidden');
-    document.getElementById('etArsaWrap').classList.remove('hidden');
-  } else if(kat==='tarla'){
-    document.getElementById('etLokasyonWrap').classList.remove('hidden');
-    document.getElementById('etTarlaWrap').classList.remove('hidden');
-  } else if(kat==='kat_karsılıgı_arsa_veren'){
-    document.getElementById('etKKVWrap').classList.remove('hidden');
-  } else if(kat==='mutahhit'){
-    document.getElementById('etMutahhitWrap').classList.remove('hidden');
-  }
+  const lokasyonKat=['satilik_daire','kiralik_daire','arsa','tarla','kat_karsılıgı_arsa_veren','mutahhit'];
+  const butceKat=['satilik_daire','kiralik_daire','arsa','tarla'];
+  const kategoriWrap={'satilik_daire':'etDaireWrap','kiralik_daire':'etDaireWrap','arsa':'etArsaWrap','tarla':'etTarlaWrap','kat_karsılıgı_arsa_veren':'etKKVWrap','mutahhit':'etMutahhitWrap'};
+  if(lokasyonKat.includes(kat)) document.getElementById('etLokasyonWrap').classList.remove('hidden');
+  if(butceKat.includes(kat)) document.getElementById('etButceWrap').classList.remove('hidden');
+  if(kategoriWrap[kat]) document.getElementById(kategoriWrap[kat]).classList.remove('hidden');
 }
 
 function saveTalepEdit(){
@@ -6477,8 +6420,8 @@ function saveTalepEdit(){
     t.mahalle=document.getElementById('etMahalle').value.trim();
     t.arsaM2Min=document.getElementById('etArsaM2Min').value.trim();
     t.arsaM2Max=document.getElementById('etArsaM2Max').value.trim();
-    t.butceMin=document.getElementById('etArsaBudMin').value.trim();
-    t.butceMax=document.getElementById('etArsaBudMax').value.trim();
+    t.butceMin=document.getElementById('etButceMin').value.trim();
+    t.butceMax=document.getElementById('etButceMax').value.trim();
     t.arsaOzellik=[...document.querySelectorAll('.etArsaOpt:checked')].map(c=>c.value);
   } else if(kat==='tarla'){
     t.il=document.getElementById('etIl').value.trim();
@@ -6486,22 +6429,22 @@ function saveTalepEdit(){
     t.mahalle=document.getElementById('etMahalle').value.trim();
     t.tarlaMin=document.getElementById('etTarlaMin').value.trim();
     t.tarlaMax=document.getElementById('etTarlaMax').value.trim();
-    t.butceMin=document.getElementById('etTarlaBudMin').value.trim();
-    t.butceMax=document.getElementById('etTarlaBudMax').value.trim();
+    t.butceMin=document.getElementById('etButceMin').value.trim();
+    t.butceMax=document.getElementById('etButceMax').value.trim();
     t.tarlaOzellik=[...document.querySelectorAll('.etTarlaOpt:checked')].map(c=>c.value);
   } else if(kat==='kat_karsılıgı_arsa_veren'){
-    t.il=document.getElementById('etKKVIl').value.trim();
-    t.ilce=document.getElementById('etKKVIlce').value.trim();
-    t.mahalle=document.getElementById('etKKVMahalle').value.trim();
+    t.il=document.getElementById('etIl').value.trim();
+    t.ilce=document.getElementById('etIlce').value.trim();
+    t.mahalle=document.getElementById('etMahalle').value.trim();
     t.arsaM2=document.getElementById('etKKVArsaM2').value.trim();
     t.mevcutYapi=document.getElementById('etKKVYapi').value.trim();
     t.arsaPay=document.getElementById('etKKVArsaPay').value.trim();
     t.daireSayisi=document.getElementById('etKKVDaireSayisi').value.trim();
     t.kkNot=document.getElementById('etKKVNot').value.trim();
   } else if(kat==='mutahhit'){
-    t.il=document.getElementById('etMTIl').value.trim();
-    t.ilce=document.getElementById('etMTIlce').value.trim();
-    t.mahalle=document.getElementById('etMTMahalle').value.trim();
+    t.il=document.getElementById('etIl').value.trim();
+    t.ilce=document.getElementById('etIlce').value.trim();
+    t.mahalle=document.getElementById('etMahalle').value.trim();
     t.arsaM2Min=document.getElementById('etMTArsaM2Min').value.trim();
     t.arsaM2Max=document.getElementById('etMTArsaM2Max').value.trim();
     t.arsaPay=document.getElementById('etMTArsaPay').value.trim();
