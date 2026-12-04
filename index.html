@@ -5899,6 +5899,12 @@ function checkTalepDuplicate(){
   });
 
   if (match) {
+    // Ad alanı boşsa eşleşen müşteriyi otomatik doldur; uyarı gösterme.
+    if (!document.getElementById('tAd').value.trim()) {
+      window._talepDuplicateMatch = match;
+      loadTalepExistingCustomer();
+      return;
+    }
     warning.classList.remove('hidden');
     const kaynak = talepkayitlari.includes(match) ? 'Talep Formu' : 
                    customers.includes(match) ? 'Müşteri Kaydı' : 'Sözleşme';
@@ -5916,6 +5922,8 @@ function checkTalepDuplicate(){
 function loadTalepExistingCustomer(){
   const m = window._talepDuplicateMatch;
   if (!m) return;
+  // Bilgiler yüklendi: artık çakışma engeli kalmasın, kayıt yapılabilsin.
+  window._talepDuplicateMatch = null;
   document.getElementById('tAd').value = m.ad || m.musteri || '';
   document.getElementById('tTel').value = m.tel || '';
   document.getElementById('tEmail').value = m.email || '';
