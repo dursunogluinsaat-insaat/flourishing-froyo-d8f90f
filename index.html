@@ -440,8 +440,8 @@ tr:hover td{background:#F4F9FC}
     <p style="text-align:center;font-size:13px;color:#888;margin:6px 0 1.5rem">Sisteme giriş yapın</p>
     <div style="display:flex;flex-direction:column;gap:14px">
       <div class="field-row">
-        <label>E-posta veya Kullanıcı adı</label>
-        <input type="text" id="loginUser" placeholder="ad@email.com" autocomplete="username"/>
+        <label>E-posta</label>
+        <input type="email" id="loginUser" placeholder="ad@email.com" autocomplete="username"/>
       </div>
       <div class="field-row" style="position:relative">
         <label>Şifre</label>
@@ -465,7 +465,7 @@ tr:hover td{background:#F4F9FC}
     <div class="modal-title"><i class="ti ti-lock-question"></i> Şifremi Unuttum</div>
     <p style="font-size:13px;color:#666;line-height:1.5;margin-bottom:14px">Hesabınıza kayıtlı e-posta adresini girin. Doğrulama kodu gönderilecektir.</p>
     <div class="field-row" style="margin-bottom:12px"><label>E-posta adresi</label><input type="email" id="resetEmail" placeholder="ad@email.com" autocomplete="email"></div>
-    <button class="primary" id="resetSendBtn" onclick="sendPasswordResetCode()" style="width:100%;margin-bottom:12px">Doğrulama Kodu Gönder</button>
+    <button class="primary" id="resetSendBtn" onclick="sendPasswordResetCode()" style="width:100%;margin-bottom:12px">Sıfırlama Bağlantısı Gönder</button>
     <div id="resetCodeFields" class="hidden">
       <div class="field-row" style="margin-bottom:12px"><label>E-postaya Gelen 6 Haneli Kod</label><input type="text" id="resetCode" maxlength="6" inputmode="numeric" placeholder="123456"></div>
       <div class="field-row" style="margin-bottom:12px"><label>Yeni Şifre (en az 6 karakter)</label><input type="password" id="resetNewPass" autocomplete="new-password"></div>
@@ -2266,7 +2266,7 @@ tr:hover td{background:#F4F9FC}
     <div id="tab-members" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
         <div class="section-title" style="margin-bottom:0;border:none;padding:0"><i class="ti ti-users"></i> Üyeler</div>
-        <button class="primary" onclick="openMemberAdd()"><i class="ti ti-user-plus"></i> Üye Ekle</button>
+        
       </div>
       <div id="memberFormBox" class="card hidden" style="margin-bottom:12px">
         <div class="section-title" id="memberFormTitle"><i class="ti ti-user-plus"></i> Yeni Üye</div>
@@ -2274,7 +2274,7 @@ tr:hover td{background:#F4F9FC}
           <div><label>Ad *</label><input id="mfAd"></div>
           <div><label>Soyad</label><input id="mfSoyad"></div>
           <div><label>Kullanıcı Adı *</label><input id="mfKadi"></div>
-          <div><label>E-posta *</label><input id="mfEposta" type="email"></div>
+          <div><label>E-posta *</label><input id="mfEposta" type="email" disabled></div>
           <div><label>Telefon</label><input id="mfTel"></div>
           <div><label>Rol *</label>
             <select id="mfRol">
@@ -2283,7 +2283,6 @@ tr:hover td{background:#F4F9FC}
               <option value="admin">Yönetici</option>
             </select>
           </div>
-          <div class="full"><label>Şifre <span id="mfSifreNot" style="font-weight:400;color:#888;font-size:12px"></span></label><input id="mfSifre" type="password" autocomplete="new-password"></div>
         </div>
         <div style="display:flex;gap:8px;margin-top:12px">
           <button class="primary" onclick="saveMemberForm()"><i class="ti ti-device-floppy"></i> Kaydet</button>
@@ -2671,14 +2670,7 @@ function applySysSettings(s){
 function saveSession(){
   if(currentUser)sessionStorage.setItem('crm_session_uid',currentUser.id);
 }
-function restoreSession(){
-  const uid=parseInt(sessionStorage.getItem('crm_session_uid'));
-  if(!uid)return false;
-  const member=members.find(m=>m.id===uid&&m.approved&&m.emailVerified);
-  if(!member)return false;
-  currentUser=member;
-  return true;
-}
+function restoreSession(){ return false; }
 
 /* ============ EKRAN YÖNETİMİ ============ */
 function showScreen(id){
@@ -2719,184 +2711,138 @@ async function sendPasswordResetCode(){
   const btn=document.getElementById('resetSendBtn'); btn.disabled=true;
   try{
     const ready=await window.fsAuthReady;
-    if(!ready||!window.fsDb) throw new Error('Firebase bağlantısı kurulamadı.');
-    const {collection,query,where,getDocs,doc}=await import('https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js');
-    let found=null;
-    const snap=await getDocs(query(collection(window.fsDb,'kullanicilar'),where('eposta','==',email)));
-    if(!snap.empty) found={id:snap.docs[0].id,collection:'kullanicilar'};
-    if(!found){
-      try{
-        const oldSnap=await getDocs(query(collection(window.fsDb,'users'),where('email','==',email)));
-        if(!oldSnap.empty) found={id:oldSnap.docs[0].id,collection:'users'};
-      }catch(oldReadError){console.warn('Eski users koleksiyonu aranamadı:',oldReadError);}
-    }
-    if(!found && members.some(m=>String(m.email||'').toLowerCase()===email)) found={id:'local',collection:'local'};
-    if(!found){showToast('Bu e-posta ile kayıtlı hesap bulunamadı.','red');return;}
-    if(found.collection==='users'){
-      const {sendPasswordResetEmail}=await import('https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js');
-      await sendPasswordResetEmail(window.fsAuth,email);
-      closePasswordReset();
-      showToast('Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.','green');
-      return;
-    }
-    const code=String(Math.floor(100000+Math.random()*900000));
-    await sendCRMEmail({to:email,subject:'Dursunoğlu Emlak CRM - Şifre Sıfırlama Kodu',name:'Dursunoğlu Emlak CRM',message:`Şifre sıfırlama talebiniz alındı.
-
-Doğrulama kodunuz: ${code}
-
-Kod 10 dakika geçerlidir. Bu talebi siz başlatmadıysanız bu e-postayı dikkate almayın.`});
-    passwordResetState={email,code,expiresAt:Date.now()+10*60*1000,docId:found.id,collection:found.collection};
-    document.getElementById('resetCodeFields').classList.remove('hidden');
-    btn.classList.add('hidden');
-    showToast('Şifre sıfırlama kodu e-posta adresinize gönderildi.','green');
-  }catch(error){console.error('Şifre sıfırlama kodu gönderilemedi:',error);showToast(error.message||'Kod gönderilemedi. EmailJS ve Firestore ayarlarını kontrol edin.','red');}
-  finally{btn.disabled=false;}
+    if(!ready||!window.fsAuth) throw new Error('Firebase bağlantısı kurulamadı.');
+    const {sendPasswordResetEmail}=await authMods();
+    await sendPasswordResetEmail(window.fsAuth,email);
+  }catch(e){
+    // Hesap var mı yok mu bilgisini sızdırmamak için hata ayrıntısı gösterilmez.
+    console.warn('Şifre sıfırlama:',e);
+  }finally{
+    btn.disabled=false;
+  }
+  closePasswordReset();
+  showToast('Bu e-posta kayıtlıysa şifre sıfırlama bağlantısı gönderildi.','green');
 }
 async function completePasswordReset(){
-  const code=String(document.getElementById('resetCode').value||'').trim();
-  const pass=document.getElementById('resetNewPass').value;
-  const pass2=document.getElementById('resetNewPass2').value;
-  if(!passwordResetState.code){showToast('Önce doğrulama kodu isteyin.','red');return;}
-  if(Date.now()>passwordResetState.expiresAt){showToast('Kodun süresi doldu. Yeni kod isteyin.','red');return;}
-  if(code!==passwordResetState.code){showToast('Doğrulama kodu hatalı.','red');return;}
-  if(pass.length<6){showToast('Yeni şifre en az 6 karakter olmalıdır.','red');return;}
-  if(pass!==pass2){showToast('Şifreler eşleşmiyor.','red');return;}
-  try{
-    const ready=await window.fsAuthReady;
-    if(!ready||!window.fsDb) throw new Error('Firebase bağlantısı kurulamadı.');
-    const {doc,updateDoc}=await import('https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js');
-    const newPassHash=await sha256Hex(pass);
-    if(passwordResetState.collection==='kullanicilar'){
-      await updateDoc(doc(window.fsDb,'kullanicilar',passwordResetState.docId),{sifre:newPassHash});
-    }else if(passwordResetState.collection==='local'){
-      // Yerel yönetici hesabı: yalnızca bu tarayıcıdaki kaydı güncellenir.
-    }else{
-      // Eski Firebase Authentication kullanıcıları için e-posta ile resmi sıfırlama bağlantısı kullanılır.
-      const {sendPasswordResetEmail}=await import('https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js');
-      await sendPasswordResetEmail(window.fsAuth,passwordResetState.email);
-      showToast('Firebase şifre sıfırlama bağlantısı e-posta adresinize gönderildi.','green');
-      closePasswordReset();return;
-    }
-    members=members.map(m=>m.email&&m.email.toLowerCase()===passwordResetState.email?{...m,pass:newPassHash}:m);
-    saveMembers();
-    closePasswordReset();
-    document.getElementById('loginUser').value=passwordResetState.email;
-    document.getElementById('loginPass').value='';
-    passwordResetState={email:'',code:'',expiresAt:0,docId:'',collection:''};
-    showToast('Şifreniz başarıyla değiştirildi. Yeni şifrenizle giriş yapabilirsiniz.','green');
-  }catch(error){console.error('Şifre güncellenemedi:',error);showToast(error.message||'Şifre sıfırlanamadı.','red');}
+  showToast('Şifre sıfırlama bağlantısını e-postanızdan açarak yeni şifrenizi belirleyin.','blue');
+  closePasswordReset();
 }
 
 function normalizeLoginValue(v){ return String(v||'').trim().toLocaleLowerCase('tr-TR'); }
 
-async function ensureAdminAccount(){
-  let admin=members.find(m=>m.role==='admin' || normalizeLoginValue(m.username)==='admin' || normalizeLoginValue(m.email)==='sevket.yildiz1967@gmail.com');
-  if(!admin){
-    admin={id:1,ad:'Şevket',soyad:'Yıldız',username:'admin',email:'sevket.yildiz1967@gmail.com',tel:'0500 000 00 00',pass:await sha256Hex('1234'),role:'admin',emailVerified:true,approved:true,permissions:{canViewPortfolio:true,canViewAppointments:true,canViewCustomers:true,canViewAllCustomers:true},tarih:new Date().toLocaleDateString('tr-TR')};
-    members.push(admin);
-  } else {
-    admin.role='admin'; admin.approved=true; admin.emailVerified=true;
-    if(!admin.username) admin.username='admin';
-    if(!admin.email) admin.email='sevket.yildiz1967@gmail.com';
+
+/* ============ FIREBASE AUTHENTICATION GİRİŞ / KAYIT ============
+   Giriş e-posta + şifre ile Firebase Authentication üzerinden yapılır.
+   Üyelik bilgileri "kullanicilar/{uid}" belgesindedir; belge kimliği Auth uid'sidir.
+   Yönetici onayı (onayDurumu) olmayan hesap CRM'e giremez. */
+const _FA_URL='https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js';
+const ILK_YONETICI_EPOSTA='sevket.yildiz1967@gmail.com';
+async function authMods(){ return import(_FA_URL); }
+function isBootstrapAdminUser(user){
+  return !!user && String(user.email||'').toLowerCase()===ILK_YONETICI_EPOSTA && user.emailVerified===true;
+}
+function authHataMesaji(e){
+  switch(e&&e.code){
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found': return 'E-posta veya şifre hatalı.';
+    case 'auth/too-many-requests': return 'Çok fazla deneme yapıldı. Bir süre sonra tekrar deneyin.';
+    case 'auth/invalid-email': return 'Geçersiz e-posta adresi.';
+    case 'auth/email-already-in-use': return 'Bu e-posta zaten kayıtlı.';
+    case 'auth/weak-password': return 'Şifre çok zayıf (en az 6 karakter).';
+    case 'auth/requires-recent-login': return 'Bu işlem için çıkış yapıp yeniden giriş yapın.';
+    case 'permission-denied': return 'Bulut erişimi reddedildi: Firestore kuralları bu işlemi engelliyor.';
+    default: return (e&&e.message)||'Bir hata oluştu.';
   }
+}
+function profilDocToMember(uid,veri,emailFallback){
+  return {
+    // eskiId: eski (Auth öncesi) kayıt kimliği; eski verilerdeki ekleyenId ile eşleşir.
+    id: veri.eskiId || cloudIdFor(uid),
+    kullaniciDocId: uid, uid,
+    ad: veri.ad||'', soyad: veri.soyad||'',
+    username: veri.kullaniciAdi||'', email: veri.eposta||emailFallback||'',
+    tel: veri.tel||'', role: veri.role||'danisman',
+    membershipType: veri.membershipType||'agent',
+    permissions: veri.permissions||{},
+    emailVerified: true, approved: true,
+    tarih: veri.tarih||'', avatar: veri.foto||undefined
+  };
+}
+function upsertMember(m){
+  members=members.filter(x=>x.id!==m.id && x.kullaniciDocId!==m.kullaniciDocId);
+  members.push(m);
   saveMembers();
-  return admin;
+}
+async function signOutSafe(){
+  try{ const {signOut}=await authMods(); await signOut(window.fsAuth); }catch(e){ console.warn('Çıkış:',e); }
+}
+// Auth kullanıcısının profilini yükler. Profil yoksa veya onaylı değilse null döner.
+async function oturumUyeyiYukle(user,interaktif){
+  const fs=await fsReady();
+  const ref=fs.doc(window.fsDb,'kullanicilar',user.uid);
+  let snap=await fs.getDoc(ref);
+  if(!snap.exists()){
+    if(isBootstrapAdminUser(user)){
+      await fs.setDoc(ref,{ad:'Şevket',soyad:'Yıldız',kullaniciAdi:'admin',eposta:user.email,tel:'',role:'admin',membershipType:'agent',
+        permissions:{canViewPortfolio:true,canViewAppointments:true,canViewCustomers:true,canViewAllCustomers:true},
+        onayDurumu:true,tarih:new Date().toLocaleDateString('tr-TR'),olusturmaTarihi:fs.serverTimestamp()});
+      snap=await fs.getDoc(ref);
+    }
+  }
+  if(!snap.exists()){
+    await signOutSafe();
+    if(interaktif) showToast('Bu hesap için üyelik kaydı bulunamadı. Lütfen kayıt olun.','red');
+    return null;
+  }
+  const veri=snap.data();
+  if(veri.onayDurumu!==true){
+    await signOutSafe();
+    if(interaktif) showToast('Hesabınız henüz admin onayı bekliyor.','red');
+    return null;
+  }
+  return profilDocToMember(user.uid,veri,user.email);
 }
 
 async function doLogin(){
-  const loginDegeri=document.getElementById('loginUser').value.trim();
-  const u=normalizeLoginValue(loginDegeri);
+  const email=normalizeLoginValue(document.getElementById('loginUser').value);
   const p=document.getElementById('loginPass').value;
-  const pHash=await sha256Hex(p);
-
-  // Yerel kayıt yalnızca önbellektir. Özellikle farklı bilgisayarlarda
-  // yönetici onayı değişebildiği için normal üyelerde giriş sırasında
-  // Firestore her zaman yeniden kontrol edilir.
-  let member=members.find(m=>(normalizeLoginValue(m.username)===u||normalizeLoginValue(m.email)===u)&&String(m.pass||'')===pHash);
-  const yerelAdmin = member && member.role==='admin' && !member.kullaniciDocId;
-
-  if(!yerelAdmin){
-    try{
-      const bulutKullanici = await girisYap(loginDegeri, p);
-      if(bulutKullanici){
-        const cloudMember = {
-          id: Array.from(String(bulutKullanici.id)).reduce((n,ch)=>((n*31)+ch.charCodeAt(0))>>>0,7),
-          kullaniciDocId: bulutKullanici.id,
-          ad: bulutKullanici.ad, soyad: bulutKullanici.soyad,
-          username: bulutKullanici.kullaniciAdi, email: bulutKullanici.eposta,
-          tel: bulutKullanici.tel||'', pass: bulutKullanici.sifre,
-          role: bulutKullanici.role||'danisman',
-          permissions: bulutKullanici.permissions||{},
-          emailVerified: true,
-          approved: bulutKullanici.onayDurumu===true,
-          tarih: bulutKullanici.tarih||''
-        };
-        // Aynı kullanıcıyı e-posta/kullanıcı adı üzerinden de bulup eski
-        // "onay bekliyor" önbelleğini temizle.
-        const idx=members.findIndex(m=>
-          m.kullaniciDocId===cloudMember.kullaniciDocId ||
-          (m.email&&cloudMember.email&&normalizeLoginValue(m.email)===normalizeLoginValue(cloudMember.email)) ||
-          (m.username&&cloudMember.username&&normalizeLoginValue(m.username)===normalizeLoginValue(cloudMember.username))
-        );
-        if(idx>=0) members[idx]={...members[idx],...cloudMember}; else members.push(cloudMember);
-        member=idx>=0?members[idx]:cloudMember;
-        saveMembers();
-      } else if(!member){
-        showToast('Hatalı kullanıcı adı veya şifre. “Şifremi Unuttum” seçeneğini kullanın.','red');return;
-      }
-    }catch(hata){
-      if(hata.code==='PENDING_APPROVAL'){
-        // Bulut onayı bekliyor diyorsa yerel eski kayıt girişe izin vermesin.
-        if(member){ member.approved=false; saveMembers(); }
-        showToast('Hesabınız henüz admin onayı bekliyor.','red');return;
-      }
-      console.error('Bulut giriş kontrolü başarısız:',hata);
-      if(hata.code==='permission-denied'){
-        showToast('Bulut erişimi reddedildi: Firestore kuralları "kullanicilar" koleksiyonuna izin vermiyor.','red');return;
-      }
-      // Bulut hesabına bağlı normal üyelerde eski cihaz önbelleğiyle devam
-      // etmek yerine hata göster; böylece onay durumu cihazdan cihaza ayrışmaz.
-      if(member && member.kullaniciDocId){
-        showToast('Bulut kullanıcı bilgisi kontrol edilemedi: '+(hata.message||'bilinmeyen hata'),'red');return;
-      }
-      if(!member){
-        showToast('Buluta bağlanılamadı: '+(hata.message||'bilinmeyen hata'),'red');return;
-      }
-    }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){showToast('Giriş için e-posta adresinizi girin.','red');return;}
+  if(!p){showToast('Şifrenizi girin.','red');return;}
+  try{
+    const ready=await window.fsAuthReady;
+    if(!ready||!window.fsAuth) throw new Error('Firebase bağlantısı kurulamadı.');
+    const {signInWithEmailAndPassword}=await authMods();
+    const cred=await signInWithEmailAndPassword(window.fsAuth,email,p);
+    const member=await oturumUyeyiYukle(cred.user,true);
+    if(!member) return;
+    currentUser=member;
+    upsertMember(member);
+    saveSession();
+    enterApp();
+  }catch(e){
+    console.error('Giriş hatası:',e);
+    showToast(authHataMesaji(e),'red');
   }
-
-  if(!member){showToast('Hatalı kullanıcı adı veya şifre. “Şifremi Unuttum” seçeneğini kullanın.','red');return;}
-  if(!member.emailVerified){showToast('E-posta adresiniz henüz doğrulanmamış.','red');return;}
-  if(!member.approved){showToast('Hesabınız henüz admin onayı bekliyor.','red');return;}
-
-  // Yönetici hesabı yalnızca bu cihazda varsa, diğer cihazlardan da girilebilsin diye buluta yaz.
-  if(member.role==='admin' && !member.kullaniciDocId){
-    syncAdminToCloud(member,pHash).catch(e=>{
-      console.error('Admin buluta yazılamadı:',e);
-      showToast('Yönetici hesabı buluta kaydedilemedi: '+(e.code==='permission-denied'?'Firestore kuralları yazmaya izin vermiyor.':(e.message||'hata')),'red');
-    });
-  }
-  currentUser=member;
-  saveSession();
-  enterApp();
 }
-async function syncAdminToCloud(member,passHash){
-  const ready = await window.fsAuthReady;
-  if(!ready || !window.fsDb) throw new Error('Firebase bağlantısı kurulamadı.');
-  const { collection, query, where, getDocs, addDoc, serverTimestamp } =
-    await import('https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js');
-  const ref = collection(window.fsDb,'kullanicilar');
-  const mevcut = await getDocs(query(ref, where('kullaniciAdi','==',member.username)));
-  if(!mevcut.empty) return; // zaten bulutta
-  await addDoc(ref,{
-    ad:member.ad||'', soyad:member.soyad||'',
-    kullaniciAdi:member.username, eposta:member.email||'',
-    sifre:passHash, tel:member.tel||'',
-    role:'admin', permissions:member.permissions||{},
-    onayDurumu:true, tarih:member.tarih||new Date().toLocaleDateString('tr-TR'),
-    olusturmaTarihi:serverTimestamp()
+
+// Sayfa yenilendiğinde mevcut Auth oturumunu geri yükler.
+async function oturumuGeriYukle(){
+  const ready=await window.fsAuthReady;
+  if(!ready||!window.fsAuth) return false;
+  const {onAuthStateChanged}=await authMods();
+  return new Promise(resolve=>{
+    const unsub=onAuthStateChanged(window.fsAuth,async user=>{
+      unsub();
+      if(!user){resolve(false);return;}
+      try{
+        const m=await oturumUyeyiYukle(user,false);
+        if(!m){resolve(false);return;}
+        currentUser=m; upsertMember(m); saveSession();
+        resolve(true);
+      }catch(e){ console.error('Oturum yüklenemedi:',e); resolve(false); }
+    });
   });
-  showToast('Yönetici hesabı buluta kaydedildi. Artık her cihazdan girebilirsiniz.','green');
 }
 
 
@@ -2971,31 +2917,34 @@ async function saveProfile(){
   if(!ad||!soyad||!username||!email){showToast('Zorunlu alanları doldurun','red');return;}
   const emailValid=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   if(!emailValid){showToast('Geçerli bir e-posta girin','red');return;}
-  // Kullanıcı adı çakışma kontrolü
+  if(email.toLowerCase()!==String(currentUser.email||'').toLowerCase()){showToast('E-posta adresinizi yönetici değiştirebilir.','red');return;}
   if(username!==currentUser.username&&members.find(m=>m.username===username&&m.id!==currentUser.id)){showToast('Bu kullanıcı adı zaten kullanılıyor','red');return;}
-  if(email!==currentUser.email&&members.find(m=>m.email===email&&m.id!==currentUser.id)){showToast('Bu e-posta başka hesapta kayıtlı','red');return;}
   if(pass&&pass.length<6){showToast('Şifre en az 6 karakter olmalı','red');return;}
   if(pass&&pass!==pass2){showToast('Şifreler eşleşmiyor','red');return;}
 
-  // Şifre/kullanıcı adı değişmeden ÖNCE bulut belgesine bağlan (eski şifre özetiyle doğrulanır)
-  try{await linkCloudProfile(currentUser);}catch(e){console.warn('Bulut bağlantısı:',e);}
+  if(pass){
+    try{
+      const {updatePassword}=await authMods();
+      await updatePassword(window.fsAuth.currentUser,pass);
+    }catch(e){
+      showToast(authHataMesaji(e),'red');return;
+    }
+  }
   const idx=members.findIndex(m=>m.id===currentUser.id);
-  members[idx].ad=ad;
-  members[idx].soyad=soyad;
-  members[idx].username=username;
-  members[idx].email=email;
-  members[idx].tel=tel;
-  if(pass)members[idx].pass=await sha256Hex(pass);
-  currentUser=members[idx];
-  saveMembers();
+  if(idx>=0){
+    members[idx].ad=ad;
+    members[idx].soyad=soyad;
+    members[idx].username=username;
+    members[idx].tel=tel;
+    currentUser=members[idx];
+    saveMembers();
+  }
   closeProfileModal();
   document.getElementById('topbarName').textContent=currentUser.ad+' '+currentUser.soyad;
   document.getElementById('topbarInfo').textContent=currentUser.email;
   updateTopbarAvatar();
   showToast('Profil güncellendi','green');
-  const bulutAlanlari={ad,soyad,kullaniciAdi:username,eposta:email,tel};
-  if(pass) bulutAlanlari.sifre=members[idx].pass;
-  cloudSaveProfileFields(bulutAlanlari);
+  cloudSaveProfileFields({ad,soyad,kullaniciAdi:username,tel});
 }
 
 /* ============ AVATAR & LOGO ============ */
@@ -4178,18 +4127,8 @@ function memberRoleValue(m){
 function cloudIdFor(docId){
   return Array.from(String(docId)).reduce((n,ch)=>((n*31)+ch.charCodeAt(0))>>>0,7);
 }
-function openMemberAdd(){
-  if(currentUser?.role!=='admin') return;
-  memberFormEditId=null;
-  document.getElementById('memberFormTitle').innerHTML='<i class="ti ti-user-plus"></i> Yeni Üye';
-  ['mfAd','mfSoyad','mfKadi','mfEposta','mfTel','mfSifre'].forEach(id=>document.getElementById(id).value='');
-  document.getElementById('mfRol').value='agent';
-  document.getElementById('mfSifreNot').textContent='(zorunlu, en az 4 karakter)';
-  document.getElementById('memberFormBox').classList.remove('hidden');
-  document.getElementById('mfAd').focus();
-}
 function openMemberEdit(id){
-  if(currentUser?.role!=='admin' && currentUser?.id!==id) return;
+  if(currentUser?.role!=='admin') return;
   const m=members.find(x=>x.id===id); if(!m) return;
   memberFormEditId=id;
   document.getElementById('memberFormTitle').innerHTML='<i class="ti ti-pencil"></i> Üyeyi Düzenle: '+esc(m.ad)+' '+esc(m.soyad);
@@ -4199,8 +4138,6 @@ function openMemberEdit(id){
   document.getElementById('mfEposta').value=m.email||'';
   document.getElementById('mfTel').value=m.tel||'';
   document.getElementById('mfRol').value=memberRoleValue(m);
-  document.getElementById('mfSifre').value='';
-  document.getElementById('mfSifreNot').textContent='(boş bırakırsanız değişmez)';
   document.getElementById('memberFormBox').classList.remove('hidden');
   document.getElementById('memberFormBox').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -4209,57 +4146,32 @@ function closeMemberForm(){
   document.getElementById('memberFormBox').classList.add('hidden');
 }
 async function saveMemberForm(){
-  if(currentUser?.role!=='admin' && memberFormEditId!==currentUser?.id) return;
+  if(currentUser?.role!=='admin' || memberFormEditId===null) return;
+  const m=members.find(x=>x.id===memberFormEditId);
+  if(!m || !m.kullaniciDocId){showToast('Bu üye bulut kaydına bağlı değil.','red');return;}
   const ad=document.getElementById('mfAd').value.trim();
   const soyad=document.getElementById('mfSoyad').value.trim();
   const kadi=document.getElementById('mfKadi').value.trim();
-  const eposta=document.getElementById('mfEposta').value.trim().toLowerCase();
   const tel=document.getElementById('mfTel').value.trim();
-  const sifre=document.getElementById('mfSifre').value;
   const rol=document.getElementById('mfRol').value;
-  const isAdd=memberFormEditId===null;
-  if(!ad||!kadi||!eposta){showToast('Ad, kullanıcı adı ve e-posta zorunlu','red');return;}
-  if(isAdd && sifre.length<4){showToast('Yeni üye için en az 4 karakterli şifre girin','red');return;}
-  if(!isAdd && sifre && sifre.length<4){showToast('Şifre en az 4 karakter olmalı','red');return;}
+  if(!ad||!kadi){showToast('Ad ve kullanıcı adı zorunlu','red');return;}
   const norm=v=>String(v||'').trim().toLocaleLowerCase('tr-TR');
-  const cakisma=members.some(m=>m.id!==memberFormEditId && (norm(m.username)===norm(kadi) || norm(m.email)===norm(eposta)));
-  if(cakisma){showToast('Bu kullanıcı adı veya e-posta başka bir üyede kayıtlı','red');return;}
+  if(members.some(x=>x.id!==m.id && norm(x.username)===norm(kadi))){showToast('Bu kullanıcı adı başka bir üyede kayıtlı','red');return;}
+  if(m.id===currentUser.id && rol!=='admin'){showToast('Kendi yönetici yetkinizi kaldıramazsınız.','red');return;}
   const role=rol==='admin'?'admin':'danisman';
   const membershipType=rol==='office'?'office':'agent';
   try{
     const fs=await fsReady();
-    if(isAdd){
-      const ref=fs.collection(window.fsDb,'kullanicilar');
-      const dup=await fs.getDocs(fs.query(ref,fs.where('kullaniciAdi','==',kadi)));
-      if(!dup.empty) throw new Error('Bu kullanıcı adı bulutta zaten kayıtlı.');
-      const hash=await sha256Hex(sifre);
-      const tarih=new Date().toLocaleDateString('tr-TR');
-      const permissions={canViewPortfolio:false,canViewAppointments:true,canViewCustomers:true,canViewAllCustomers:false};
-      const docRef=await fs.addDoc(ref,{ad,soyad,kullaniciAdi:kadi,eposta,sifre:hash,tel,role,membershipType,permissions,onayDurumu:true,tarih,olusturmaTarihi:fs.serverTimestamp()});
-      members.push({id:cloudIdFor(docRef.id),kullaniciDocId:docRef.id,ad,soyad,username:kadi,email:eposta,tel,pass:hash,role,membershipType,permissions,emailVerified:true,approved:true,tarih});
-      showToast(`${ad} ${soyad} üye olarak eklendi.`,'green');
-    }else{
-      const m=members.find(x=>x.id===memberFormEditId);
-      if(!m) throw new Error('Üye bulunamadı.');
-      const hash=sifre?await sha256Hex(sifre):null;
-      if(m.kullaniciDocId){
-        const payload={ad,soyad,kullaniciAdi:kadi,eposta,tel,role,membershipType};
-        if(hash) payload.sifre=hash;
-        await fs.updateDoc(fs.doc(window.fsDb,'kullanicilar',m.kullaniciDocId),payload);
-      }else if(m.uid){
-        await fs.updateDoc(fs.doc(window.fsDb,'users',m.uid),{ad,soyad,username:kadi,email:eposta,tel,role,membershipType});
-      }
-      Object.assign(m,{ad,soyad,username:kadi,email:eposta,tel,role,membershipType});
-      if(hash) m.pass=hash;
-      if(currentUser && currentUser.id===m.id) currentUser=m;
-      showToast('Üye bilgileri güncellendi.','green');
-    }
+    await fs.updateDoc(fs.doc(window.fsDb,'kullanicilar',m.kullaniciDocId),{ad,soyad,kullaniciAdi:kadi,tel,role,membershipType});
+    Object.assign(m,{ad,soyad,username:kadi,tel,role,membershipType});
+    if(currentUser && currentUser.id===m.id) currentUser=m;
     saveMembers();
     closeMemberForm();
     renderMembers();
     updatePendingBadge();
+    showToast('Üye bilgileri güncellendi.','green');
   }catch(e){
-    showToast('Üye kaydedilemedi: '+e.message,'red');
+    showToast('Üye kaydedilemedi: '+authHataMesaji(e),'red');
   }
 }
 
@@ -4338,34 +4250,26 @@ async function deleteFirestoreMember(uid){
 // yerinde zaten kullanılan) sha256Hex ile hashlenerek saklanır.
 async function kayitOl({ad, soyad, kullaniciAdi, eposta, sifre, tel, role, membershipType}){
   const ready = await window.fsAuthReady;
-  if(!ready || !window.fsDb) throw new Error('Firebase bağlantısı kurulamadı.');
-  const { collection, query, where, getDocs, addDoc, serverTimestamp } =
-    await import('https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js');
-
-  const kullanicilarRef = collection(window.fsDb, 'kullanicilar');
-
-  // Aynı kullanıcı adı veya e-posta bulutta zaten var mı kontrol et
-  const adCakisma = await getDocs(query(kullanicilarRef, where('kullaniciAdi','==',kullaniciAdi)));
-  if(!adCakisma.empty) throw new Error('Bu kullanıcı adı zaten kayıtlı.');
-  const epostaCakisma = await getDocs(query(kullanicilarRef, where('eposta','==',eposta)));
-  if(!epostaCakisma.empty) throw new Error('Bu e-posta zaten kayıtlı.');
-
-  const yeniKullanici = {
-    ad, soyad,
-    kullaniciAdi,
-    eposta,
-    sifre: await sha256Hex(sifre),   // hash'lenmiş şifre
-    tel: tel || '',
-    role: 'danisman',
-    membershipType: membershipType==='office'?'office':'agent',
-    permissions: {canViewPortfolio:false,canViewAppointments:true,canViewCustomers:true,canViewAllCustomers:false},
-    onayDurumu: false,               // varsayılan: onay bekliyor
-    tarih: new Date().toLocaleDateString('tr-TR'),
-    olusturmaTarihi: serverTimestamp()
-  };
-
-  const eklenenBelge = await addDoc(kullanicilarRef, yeniKullanici);
-  return eklenenBelge.id;
+  if(!ready || !window.fsAuth) throw new Error('Firebase bağlantısı kurulamadı.');
+  const {createUserWithEmailAndPassword,signOut}=await authMods();
+  const fs=await fsReady();
+  const eposta2=String(eposta||'').trim().toLowerCase();
+  const cred=await createUserWithEmailAndPassword(window.fsAuth,eposta2,sifre);
+  try{
+    await fs.setDoc(fs.doc(window.fsDb,'kullanicilar',cred.user.uid),{
+      ad,soyad,kullaniciAdi,eposta:eposta2,tel:tel||'',
+      role:'danisman',
+      membershipType:membershipType==='office'?'office':'agent',
+      permissions:{canViewPortfolio:false,canViewAppointments:true,canViewCustomers:true,canViewAllCustomers:false},
+      onayDurumu:false,
+      tarih:new Date().toLocaleDateString('tr-TR'),
+      olusturmaTarihi:fs.serverTimestamp()
+    });
+  } finally {
+    // Onay bekleyen kullanıcı oturum açık kalmasın.
+    await signOut(window.fsAuth).catch(()=>{});
+  }
+  return cred.user.uid;
 }
 
 // 2) KULLANICI GİRİŞİ (Login) ----------------------------------------------
@@ -4486,35 +4390,6 @@ async function loadLinksFromCloud(){
   }
 }
 
-async function girisYap(kullaniciAdi, sifre){
-  const ready = await window.fsAuthReady;
-  if(!ready || !window.fsDb) throw new Error('Firebase bağlantısı kurulamadı.');
-  const { collection, query, where, getDocs } =
-    await import('https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js');
-
-  const sifreHash = await sha256Hex(sifre);
-  const kullanicilarRef = collection(window.fsDb, 'kullanicilar');
-  let sonuc = await getDocs(query(kullanicilarRef, where('kullaniciAdi','==',kullaniciAdi)));
-  // Giriş ekranı e-posta veya kullanıcı adı kabul ediyor. Kullanıcı adıyla
-  // bulunamazsa aynı bulut koleksiyonunda e-posta ile de ara.
-  if(sonuc.empty){
-    sonuc = await getDocs(query(kullanicilarRef, where('eposta','==',kullaniciAdi)));
-  }
-
-  if(sonuc.empty) return null; // kullanıcı bulunamadı
-
-  const belge = sonuc.docs[0];
-  const veri = belge.data();
-  if(String(veri.sifre||'') !== sifreHash) return null; // şifre yanlış
-
-  if(veri.onayDurumu !== true){
-    const hata = new Error('Yönetici Onayı Bekleniyor');
-    hata.code = 'PENDING_APPROVAL';
-    throw hata;
-  }
-
-  return {id: belge.id, ...veri};
-}
 
 // 3) YÖNETİCİ ONAY PANELİ — Onay Bekleyenleri Getir (Admin Read) ----------
 async function onayBekleyenleriGetir(){
@@ -6651,7 +6526,7 @@ async function deleteTalep(id){
 
 document.getElementById('rTarih').min=new Date().toISOString().split('T')[0];
 applySystemLogo();
-if(restoreSession()){ enterApp(); }
+oturumuGeriYukle().then(ok=>{ if(ok) enterApp(); });
 window.addEventListener('load', () => { initGDriveClient(); updateGDriveStatus(); });
 
 /* ============ VERİ YEDEKLEMEamE & GERİ YÜKLEME ============ */
@@ -7644,8 +7519,15 @@ async function reactivatePortfolio(id,button){
 }
 async function webRequestMods(){if(!currentUser||currentUser.role!=='admin')throw Error('Yönetici yetkisi gerekli.');if(!await window.fsAuthReady||!window.fsDb)throw Error('Bulut bağlantısı hazır değil.');await window.fsAuth.authStateReady();if(window.fsAuth.currentUser?.uid!=='C5KT4jNEqBS3BuyMumhwPqHheEN2'){document.getElementById('webAuthModal').classList.remove('hidden');throw Error('Web talepleri için hesabınızı doğrulayın.');}return import('https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js');}
 async function connectWebAccount(event){
- event.preventDefault();const btn=document.getElementById('webAuthConnect'),msg=document.getElementById('webAuthStatus'),pass=document.getElementById('webAuthPassword');btn.disabled=true;msg.textContent='Hesap doğrulanıyor…';
- try{if(!await window.fsAuthReady)throw Error('Bağlantı hazır değil.');const {setPersistence,inMemoryPersistence,signInWithEmailAndPassword,signOut}=await import('https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js');await setPersistence(window.fsAuth,inMemoryPersistence);const user=await signInWithEmailAndPassword(window.fsAuth,document.getElementById('webAuthEmail').value.trim(),pass.value);if(user.user.uid!=='C5KT4jNEqBS3BuyMumhwPqHheEN2'){await signOut(window.fsAuth);throw Error('Bu hesabın web taleplerine erişim yetkisi yok.');}pass.value='';document.getElementById('webAuthModal').classList.add('hidden');msg.textContent='';await loadWebRequests();}catch(e){pass.value='';msg.textContent=e.code==='auth/invalid-credential'?'E-posta veya şifre hatalı.':(e.code==='auth/too-many-requests'?'Çok fazla deneme yapıldı. Bir süre sonra tekrar deneyin.':e.message);}finally{btn.disabled=false;}
+  event.preventDefault();
+  const msg=document.getElementById('webAuthStatus');
+  if(window.fsAuth?.currentUser?.uid==='C5KT4jNEqBS3BuyMumhwPqHheEN2'){
+    document.getElementById('webAuthModal').classList.add('hidden');
+    msg.textContent='';
+    await loadWebRequests();
+  }else{
+    msg.textContent='Web talepleri yalnızca web talepleri yöneticisinin hesabıyla görülebilir. Bu hesapla CRM\'e giriş yapın.';
+  }
 }
 async function resetWebAccountPassword(){const msg=document.getElementById('webAuthStatus');try{if(!await window.fsAuthReady)throw Error('Bağlantı hazır değil.');const {sendPasswordResetEmail}=await import('https://www.gstatic.com/firebasejs/11.0.0/firebase-auth.js');await sendPasswordResetEmail(window.fsAuth,document.getElementById('webAuthEmail').value.trim());msg.textContent='Şifre sıfırlama talebi gönderildi. E-posta kutunuzu kontrol edin.';}catch(e){msg.textContent='Şifre sıfırlama gönderilemedi: '+e.message;}}
 
