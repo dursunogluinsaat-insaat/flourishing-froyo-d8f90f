@@ -1987,6 +1987,13 @@ tr:hover td{background:#F4F9FC}
 
     <div id="tab-settings" class="hidden">
 
+      <!-- Güvenlik bakımı (yalnızca yönetici) -->
+      <div class="card" style="margin-bottom:1.25rem">
+        <div class="section-title"><i class="ti ti-shield-lock"></i> Güvenlik Bakımı</div>
+        <p style="font-size:13px;color:#666;margin-bottom:1rem">Eski kayıtlarda kalmış şifre alanlarını buluttan temizler. Bu işlem geri alınamaz. Temizlenen eski kayıtların şifre ile eşleştirilmesi artık çalışmaz.</p>
+        <button class="danger-btn" onclick="eskiSifreAlanlariniTemizle()"><i class="ti ti-trash"></i> Eski şifre alanlarını temizle</button>
+      </div>
+
       <!-- Faydalı Linkler Yönetimi -->
       <div class="card" style="margin-bottom:1.25rem">
         <div class="section-title"><i class="ti ti-link"></i> Faydalı Linkler Yönetimi</div>
@@ -6806,6 +6813,23 @@ function cancelImport(){
   document.getElementById('importPreview').classList.add('hidden');
 }
 
+// Yönetici: kullanicilar belgelerinde kalmış eski şifre alanlarını kalıcı olarak siler.
+async function eskiSifreAlanlariniTemizle(){
+  if(!currentUser||currentUser.role!=='admin'){showToast('Bu işlem yalnızca yönetici içindir','red');return;}
+  if(!confirm('Buluttaki eski şifre alanları kalıcı olarak silinecek ve geri alınamaz. Devam edilsin mi?')) return;
+  try{
+    const fs=await fsReady();
+    const snap=await fs.getDocs(fs.collection(window.fsDb,'kullanicilar'));
+    let n=0;
+    for(const d of snap.docs){
+      if(Object.prototype.hasOwnProperty.call(d.data()||{},'sifre')){
+        await fs.updateDoc(fs.doc(window.fsDb,'kullanicilar',d.id),{sifre:fs.deleteField()});
+        n++;
+      }
+    }
+    showToast(n?n+' kayıttan eski şifre alanı silindi':'Silinecek eski şifre alanı yok','green');
+  }catch(e){ console.error('Şifre alanı temizleme:',e); showToast('Temizleme hatası: '+e.message,'red'); }
+}
 function updateBackupInfo(){
   const el = document.getElementById('lastBackupInfo');
   if(!el) return;
