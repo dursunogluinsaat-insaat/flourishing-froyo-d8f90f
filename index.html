@@ -4858,6 +4858,7 @@ function renderCTracking(){
 
 function editContractFromTracking(id){
   if(!canEditContract(contracts.find(x=>String(x.id)===String(id)))){showToast('Bu kaydı düzenleme yetkiniz yok (yalnızca görüntüleme)','red');return;}
+  document.getElementById('addTrackingForm')?.classList.add('hidden');
   editContract(id);
   const ef=document.getElementById('editTrackingForm');
   if(!ef) return;
