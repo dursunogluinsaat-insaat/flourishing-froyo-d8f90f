@@ -782,6 +782,7 @@ tr:hover td{background:#F4F9FC}
         <div class="stat-card" style="background:linear-gradient(135deg,#D6EAF8,#AED6F1);border-color:#85C1E9"><div class="stat-label">Tamamlanan Kiralama</div><div class="stat-val" id="statKiralamalar">0</div></div>
         <div class="stat-card" style="background:linear-gradient(135deg,#F5EEF8,#E8DAEF);border-color:#C39BD3"><div class="stat-label" style="color:#6C3483">Kayıtlı Müşteri</div><div class="stat-val" style="color:#6C3483" id="statMusteriler">0</div></div>
         <div class="stat-card" style="background:linear-gradient(135deg,#FDEBD0,#FAD7A0);border-color:#F5CBA7"><div class="stat-label" style="color:#784212">Devam Eden Takip</div><div class="stat-val" style="color:#784212" id="statDevamEden">0</div></div>
+        <div class="stat-card" style="background:linear-gradient(135deg,#FADBD8,#F5B7B1);border-color:#F1948A"><div class="stat-label" style="color:#78281F">İptal / Red</div><div class="stat-val" style="color:#78281F" id="statIptalRed">0</div></div>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
@@ -5605,6 +5606,7 @@ function updateDashboard(){
   document.getElementById('statKiralamalar').textContent=myCon.filter(c=>c.tur==='Kira Sözleşmesi'&&c.sonuc==='Tamamlandı').length;
   document.getElementById('statMusteriler').textContent=myC.length;
   document.getElementById('statDevamEden').textContent=myCon.filter(c=>c.sonuc==='Devam Ediyor').length;
+  document.getElementById('statIptalRed').textContent=myCon.filter(c=>c.tur==='Satış Sözleşmesi'&&(c.sonuc==='İptal / Vazgeçildi'||c.krediDurum==='Reddedildi')).length;
   checkReminders();
 
   // Son Eklenen Portföyler
