@@ -4913,12 +4913,21 @@ function deleteContractFromTracking(id){
 /* ============ DANIŞMANLAR ============ */
 function consultantKey(c){return String(c.memberId||c.id||'');}
 function consultantName(c){return c.adSoyad||c.name||[c.ad,c.soyad].filter(Boolean).join(' ')||'-';}
-function openConsultantAdd(){
-  const box=document.getElementById('consultantAddBox'); box.classList.toggle('hidden');
+function fillConsultantMemberSelect(){
   const sel=document.getElementById('consultantMemberSelect');
+  const previous=sel.value;
   const used=new Set(consultants.filter(c=>c.memberId).map(c=>String(c.memberId)));
   const list=members.filter(m=>m.approved!==false && !used.has(String(m.id)));
   sel.innerHTML='<option value="">— Üye seçin —</option>'+list.map(m=>`<option value="${esc(m.id)}">${esc([m.ad,m.soyad].filter(Boolean).join(' ')||m.username||m.email||'Üye')}</option>`).join('');
+  if(previous && list.some(m=>String(m.id)===previous)) sel.value=previous;
+}
+async function openConsultantAdd(){
+  const box=document.getElementById('consultantAddBox'); box.classList.toggle('hidden');
+  if(box.classList.contains('hidden')) return;
+  // Üye listesi yalnızca Üyeler sekmesi açılınca buluttan çekiliyordu; burada da yenile.
+  fillConsultantMemberSelect();
+  try{ await loadFirestoreMembers(); }catch(e){ console.warn('Üyeler buluttan yenilenemedi:',e); }
+  fillConsultantMemberSelect();
 }
 function addConsultantFromMember(){
   const id=document.getElementById('consultantMemberSelect').value;
