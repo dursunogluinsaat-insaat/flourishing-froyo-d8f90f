@@ -46,6 +46,8 @@ td{padding:8px 10px;border-bottom:1px solid #e8e8e8;vertical-align:middle}
 tr:hover td{background:#F4F9FC}
 .tabs{display:flex;gap:2px;margin-bottom:1.25rem;border-bottom:2px solid #D4E6F1;flex-wrap:wrap}
 .tab{padding:8px 16px;font-size:14px;cursor:pointer;border:none;background:none;color:#888;border-bottom:3px solid transparent;margin-bottom:-2px}
+/* Küçük ekranlar: formlar tek sütun, sekmeler sarılır, tablolar yatay kaydırılır */
+@media(max-width:720px){.grid2,.grid3{grid-template-columns:1fr}.tab{padding:6px 10px;font-size:13px}.card{padding:14px}.stat-val{font-size:20px}}
 .tab.active{color:#1A5276;border-bottom-color:#1A5276;font-weight:600}
 .stat-card{background:linear-gradient(135deg,#EBF5FB,#D4E6F1);border:1px solid #AED6F1;border-radius:10px;padding:1rem;text-align:center}
 .stat-label{font-size:12px;color:#5D6D7E;margin-bottom:4px;font-weight:500}
@@ -782,6 +784,7 @@ tr:hover td{background:#F4F9FC}
         <div class="stat-card" style="background:linear-gradient(135deg,#D6EAF8,#AED6F1);border-color:#85C1E9"><div class="stat-label">Tamamlanan Kiralama</div><div class="stat-val" id="statKiralamalar">0</div></div>
         <div class="stat-card" style="background:linear-gradient(135deg,#F5EEF8,#E8DAEF);border-color:#C39BD3"><div class="stat-label" style="color:#6C3483">Kayıtlı Müşteri</div><div class="stat-val" style="color:#6C3483" id="statMusteriler">0</div></div>
         <div class="stat-card" style="background:linear-gradient(135deg,#FDEBD0,#FAD7A0);border-color:#F5CBA7"><div class="stat-label" style="color:#784212">Devam Eden Takip</div><div class="stat-val" style="color:#784212" id="statDevamEden">0</div></div>
+        <div class="stat-card" style="background:linear-gradient(135deg,#FADBD8,#F5B7B1);border-color:#F1948A"><div class="stat-label" style="color:#78281F">İptal / Red</div><div class="stat-val" style="color:#78281F" id="statIptalRed">0</div></div>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
@@ -816,6 +819,7 @@ tr:hover td{background:#F4F9FC}
     <!-- PORTFÖY LİSTESİ -->
     <div id="tab-portfolio" class="hidden">
       <div style="display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap">
+        <button onclick="portfoyleriCsvAktar()"><i class="ti ti-file-spreadsheet"></i> Excel'e Aktar</button>
         <input type="text" id="searchInput" placeholder="Ara: başlık, konum, tür..." style="max-width:260px" oninput="renderPortfolio()"/>
         <select id="filterType" style="max-width:160px" onchange="renderPortfolio()">
           <option value="">Tüm türler</option>
@@ -1013,6 +1017,7 @@ tr:hover td{background:#F4F9FC}
     <div id="tab-customers" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
         <div class="section-title" style="margin-bottom:0;border:none;padding:0"><i class="ti ti-users"></i> Müşterilerim</div>
+        <button onclick="musterileriCsvAktar()"><i class="ti ti-file-spreadsheet"></i> Excel'e Aktar</button>
         <button class="primary" onclick="showAddCustomerForm()"><i class="ti ti-plus"></i> Yeni Müşteri Ekle</button>
       </div>
 
@@ -1302,7 +1307,8 @@ tr:hover td{background:#F4F9FC}
     <div id="tab-sales" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
         <div class="section-title" style="margin-bottom:0;border:none;padding:0"><i class="ti ti-cash"></i> Satışlar</div>
-        <button class="primary" onclick="openSaleForm()"><i class="ti ti-plus"></i> Yeni Satış Ekle</button>
+        <button onclick="satislariCsvAktar()"><i class="ti ti-file-spreadsheet"></i> Excel'e Aktar</button>
+        <button class="primary" onclick="openSaleForm()" title="Yeni satış devam eden takip olarak açılır; tamamlanınca burada görünür"><i class="ti ti-plus"></i> Satış Takibine Ekle</button>
       </div>
       <div class="card" style="padding:0;overflow:hidden">
         <div style="overflow-x:auto">
@@ -1986,6 +1992,16 @@ tr:hover td{background:#F4F9FC}
     </div>
 
     <div id="tab-settings" class="hidden">
+
+      <!-- Güvenlik bakımı (yalnızca yönetici) -->
+      <div class="card" style="margin-bottom:1.25rem">
+        <div class="section-title"><i class="ti ti-shield-lock"></i> Güvenlik Bakımı</div>
+        <p style="font-size:13px;color:#666;margin-bottom:1rem">Eski kayıtlarda kalmış şifre alanlarını buluttan temizler. Bu işlem geri alınamaz. Temizlenen eski kayıtların şifre ile eşleştirilmesi artık çalışmaz.</p>
+        <button class="danger-btn" onclick="eskiSifreAlanlariniTemizle()"><i class="ti ti-trash"></i> Eski şifre alanlarını temizle</button>
+        <div style="height:10px"></div>
+        <p style="font-size:13px;color:#666;margin-bottom:8px">Sahibi olmayan eski talep, portföy ve satışları kayıtlı hesaplarla eşleştirir. Yalnızca sahibi belli olanlar bağlanır.</p>
+        <button class="primary" onclick="sahiplikleriOtomatikEsle()"><i class="ti ti-link"></i> Kayıt sahipliklerini eşleştir</button>
+      </div>
 
       <!-- Faydalı Linkler Yönetimi -->
       <div class="card" style="margin-bottom:1.25rem">
@@ -3758,6 +3774,12 @@ function musteriTaraAdres(m){
 function addCustomer(){
   const ad=document.getElementById('cAd').value.trim();
   if(!ad){showToast('Müşteri adı zorunlu','red');return;}
+  // Aynı telefonla kayıtlı müşteri varsa uyar; kullanıcı isterse yine de ekleyebilir.
+  const telRakam=(document.getElementById('cTel').value||'').replace(/\D/g,'');
+  if(telRakam.length>=10){
+    const benzer=customers.find(c=>String(c.tel||'').replace(/\D/g,'')===telRakam);
+    if(benzer && !confirm(`Bu telefonla kayıtlı bir müşteri var: ${benzer.ad}. Yine de yeni müşteri eklensin mi?`)) return;
+  }
   customers.push({
     id:Date.now(),ad,
     tel:document.getElementById('cTel').value,
@@ -4853,7 +4875,7 @@ function renderCTracking(){
     <td style="font-size:12px;white-space:nowrap">${c.bitisTarih?new Date(c.bitisTarih).toLocaleDateString('tr-TR'):'-'}</td>
     <td style="font-size:12px;color:#888;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.not||'-')}</td>
     <td><span class="badge badge-teal" style="font-size:11px">${esc(c.ekleyen)}</span></td>
-    <td>${isAdmin||c.ekleyenId===currentUser.id?`<button onclick="editContractFromTracking('${c.id}')" style="font-size:12px;padding:4px 8px;color:#1A5276" title="Düzenle"><i class="ti ti-pencil"></i></button><button onclick="deleteContractFromTracking('${c.id}')" style="font-size:12px;padding:4px 8px;color:#c00" title="Sil"><i class="ti ti-trash"></i></button>`:''}</td>
+    <td>${isAdmin||c.ekleyenId===currentUser.id?`<button onclick="editContractFromTracking('${c.id}')" style="font-size:12px;padding:4px 8px;color:#1A5276" title="Düzenle"><i class="ti ti-pencil"></i></button><button onclick="deleteContractFromTracking('${c.id}')" style="font-size:12px;padding:4px 8px;color:#c00" title="Sil"><i class="ti ti-trash"></i></button>`:'<span class="badge badge-blue" style="font-size:11px" title="Bölüşümlü kayıt: yalnızca görüntüleme">Ortak · salt okunur</span>'}</td>
   </tr>`).join('');
 }
 
@@ -5589,6 +5611,7 @@ function updateDashboard(){
   document.getElementById('statKiralamalar').textContent=myCon.filter(c=>c.tur==='Kira Sözleşmesi'&&c.sonuc==='Tamamlandı').length;
   document.getElementById('statMusteriler').textContent=myC.length;
   document.getElementById('statDevamEden').textContent=myCon.filter(c=>c.sonuc==='Devam Ediyor').length;
+  document.getElementById('statIptalRed').textContent=myCon.filter(c=>c.tur==='Satış Sözleşmesi'&&(c.sonuc==='İptal / Vazgeçildi'||c.krediDurum==='Reddedildi')).length;
   checkReminders();
 
   // Son Eklenen Portföyler
@@ -6806,6 +6829,66 @@ function cancelImport(){
   document.getElementById('importPreview').classList.add('hidden');
 }
 
+// Yönetici: kullanicilar belgelerinde kalmış eski şifre alanlarını kalıcı olarak siler.
+async function eskiSifreAlanlariniTemizle(){
+  if(!currentUser||currentUser.role!=='admin'){showToast('Bu işlem yalnızca yönetici içindir','red');return;}
+  if(!confirm('Buluttaki eski şifre alanları kalıcı olarak silinecek ve geri alınamaz. Devam edilsin mi?')) return;
+  try{
+    const fs=await fsReady();
+    const snap=await fs.getDocs(fs.collection(window.fsDb,'kullanicilar'));
+    let n=0;
+    for(const d of snap.docs){
+      if(Object.prototype.hasOwnProperty.call(d.data()||{},'sifre')){
+        await fs.updateDoc(fs.doc(window.fsDb,'kullanicilar',d.id),{sifre:fs.deleteField()});
+        n++;
+      }
+    }
+    showToast(n?n+' kayıttan eski şifre alanı silindi':'Silinecek eski şifre alanı yok','green');
+  }catch(e){ console.error('Şifre alanı temizleme:',e); showToast('Temizleme hatası: '+e.message,'red'); }
+}
+// Yönetici: eski kayıtlarda yalnızca sayısal ekleyenId bulunan talep, portföy ve satışlara,
+// o kimliğe sahip kayıtlı hesabın uid'ini yazar. Eşleşmeyenler olduğu gibi kalır ve sayılır.
+function sahiplikleriOtomatikEsle(){
+  if(!currentUser||currentUser.role!=='admin'){showToast('Bu işlem yalnızca yönetici içindir','red');return;}
+  const uidOf=id=>{const m=(members||[]).find(x=>String(x.id)===String(id)&&x.uid);return m?m.uid:'';};
+  let esleşen=0, kalan=0;
+  const isle=(liste)=>{
+    (liste||[]).forEach(k=>{
+      if(k.ekleyenUid) return;
+      const uid=uidOf(k.ekleyenId);
+      if(uid){k.ekleyenUid=uid; esleşen++;} else kalan++;
+    });
+  };
+  isle(talepkayitlari); isle(portfolios); isle(contracts.filter(c=>c.tur==='Satış Sözleşmesi'));
+  saveTalep(); save(); saveContracts();
+  showToast(`${esleşen} kayıt eşleştirildi, ${kalan} kayıt eşleşmedi`,kalan?'blue':'green');
+  return {esleşen,kalan};
+}
+// Görünür kayıtları Excel'de açılabilen CSV (noktalı virgül, UTF-8 BOM) olarak indirir.
+function csvIndir(dosyaAdi, basliklar, satirlar){
+  const kacis=v=>{const t=String(v===null||v===undefined?'':v).replace(/"/g,'""'); return /[";\r\n]/.test(t)?`"${t}"`:t;};
+  const icerik='\uFEFF'+[basliklar,...satirlar].map(r=>r.map(kacis).join(';')).join('\r\n');
+  const url=URL.createObjectURL(new Blob([icerik],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a'); a.href=url; a.download=dosyaAdi+'.csv'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function musterileriCsvAktar(){
+  const isAdmin=currentUser.role==='admin';
+  const liste=isAdmin?customers:customers.filter(c=>c.ekleyenId===currentUser.id);
+  csvIndir('musteriler',['Müşteri No','Ad Soyad','Telefon','E-posta','İlgi','Meslek','İl','İlçe','Not'],
+    liste.map(c=>[musteriNoBul(c.ad,c.tel)||'',c.ad,c.tel,c.email,c.ilgi,c.meslek,c.il,c.ilce,c.not]));
+}
+function portfoyleriCsvAktar(){
+  const isAdmin=currentUser.role==='admin';
+  const liste=portfolios.filter(p=>isAdmin||p.ekleyenId===currentUser.id||(p.ortakUid&&p.ortakUid===currentUser.uid));
+  csvIndir('portfoyler',['Başlık','Tür','Durum','Fiyat','Telefon','Konum','İlan Linki','Müşteri','Ortak Emlakçı','Tarih'],
+    liste.map(p=>[p.baslik,p.tur,p.durum,p.fiyat,p.tel,p.konum,p.link,p.musteri,p.ortakEmlakci,p.tarih]));
+}
+function satislariCsvAktar(){
+  const liste=contracts.filter(c=>c.tur==='Satış Sözleşmesi'&&c.sonuc==='Tamamlandı'&&satisGorunur(c));
+  csvIndir('satislar',['Müşteri','Telefon','Mülk / İlan','Satış Bedeli','Komisyon','Kapora','Kredi','Banka','Kredi Durumu','Bitiş Tarihi','Danışman'],
+    liste.map(c=>[c.musteri,c.tel,c.ilan,c.satisFiyat,c.komisyon,c.kaparo,c.kredi,c.banka,c.krediDurum,c.bitisTarih,c.ekleyen]));
+}
 function updateBackupInfo(){
   const el = document.getElementById('lastBackupInfo');
   if(!el) return;
