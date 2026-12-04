@@ -696,15 +696,6 @@ tr:hover td{background:#F4F9FC}
         <!-- JS ile doldurulur -->
       </div>
 
-      <div style="margin-top:1.5rem">
-        <div class="section-title"><i class="ti ti-chart-bar"></i> Hızlı İstatistikler</div>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
-          <div class="stat-card"><div class="stat-label">Toplam Portföy</div><div class="stat-val" id="homeStatTotal">0</div></div>
-          <div class="stat-card"><div class="stat-label">Satılık & Devren</div><div class="stat-val" id="homeStatSatilik">0</div></div>
-          <div class="stat-card"><div class="stat-label">Kiralık & Devren</div><div class="stat-val" id="homeStatKiralik">0</div></div>
-          <div class="stat-card"><div class="stat-label">Müşterilerim</div><div class="stat-val" id="homeStatMusteri">0</div></div>
-        </div>
-      </div>
 
       <!-- BUGÜN ÖZETİ -->
       <div style="margin-top:1.5rem">
@@ -1308,7 +1299,7 @@ tr:hover td{background:#F4F9FC}
     <div id="tab-sales" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
         <div class="section-title" style="margin-bottom:0;border:none;padding:0"><i class="ti ti-cash"></i> Satışlar</div>
-        <button class="primary" onclick="showTab('contracts',document.getElementById('tabContracts'));openSaleForm()"><i class="ti ti-plus"></i> Yeni Satış Ekle</button>
+        <button class="primary" onclick="openSaleForm()"><i class="ti ti-plus"></i> Yeni Satış Ekle</button>
       </div>
       <div style="display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap">
         <select id="salesFilter" style="max-width:200px" onchange="renderSales()">
@@ -1332,7 +1323,7 @@ tr:hover td{background:#F4F9FC}
     <div id="tab-rentals" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
         <div class="section-title" style="margin-bottom:0;border:none;padding:0"><i class="ti ti-key"></i> Kiralamalar</div>
-        <button class="primary" onclick="showTab('contracts',document.getElementById('tabContracts'));openRentalForm()"><i class="ti ti-plus"></i> Yeni Kiralama Ekle</button>
+        <button class="primary" onclick="openRentalForm()"><i class="ti ti-plus"></i> Yeni Kiralama Ekle</button>
       </div>
       <div style="display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap">
         <select id="rentalsFilter" style="max-width:200px" onchange="renderRentals()">
@@ -2273,6 +2264,32 @@ tr:hover td{background:#F4F9FC}
 
     <!-- ÜYELER (sadece admin) -->
     <div id="tab-members" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <div class="section-title" style="margin-bottom:0;border:none;padding:0"><i class="ti ti-users"></i> Üyeler</div>
+        <button class="primary" onclick="openMemberAdd()"><i class="ti ti-user-plus"></i> Üye Ekle</button>
+      </div>
+      <div id="memberFormBox" class="card hidden" style="margin-bottom:12px">
+        <div class="section-title" id="memberFormTitle"><i class="ti ti-user-plus"></i> Yeni Üye</div>
+        <div class="grid2">
+          <div><label>Ad *</label><input id="mfAd"></div>
+          <div><label>Soyad</label><input id="mfSoyad"></div>
+          <div><label>Kullanıcı Adı *</label><input id="mfKadi"></div>
+          <div><label>E-posta *</label><input id="mfEposta" type="email"></div>
+          <div><label>Telefon</label><input id="mfTel"></div>
+          <div><label>Rol *</label>
+            <select id="mfRol">
+              <option value="agent">Emlakçı</option>
+              <option value="office">Emlak Ofisi</option>
+              <option value="admin">Yönetici</option>
+            </select>
+          </div>
+          <div class="full"><label>Şifre <span id="mfSifreNot" style="font-weight:400;color:#888;font-size:12px"></span></label><input id="mfSifre" type="password" autocomplete="new-password"></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="primary" onclick="saveMemberForm()"><i class="ti ti-device-floppy"></i> Kaydet</button>
+          <button onclick="closeMemberForm()">İptal</button>
+        </div>
+      </div>
       <div class="card" style="padding:0;overflow:hidden">
         <div style="overflow-x:auto">
           <table>
@@ -4122,7 +4139,7 @@ async function renderMembers(){
       <td style="color:#555">${esc(m.username)}</td>
       <td style="font-size:13px">${esc(m.email)}</td>
       <td style="white-space:nowrap;font-size:13px">${esc(m.tel||'-')}</td>
-      <td><span class="badge ${m.role==='admin'?'badge-purple':'badge-blue'}">${m.role==='admin'?'Yönetici':'Broker'}</span></td>
+      <td><span class="badge ${m.role==='admin'?'badge-purple':m.membershipType==='office'?'badge-teal':'badge-blue'}">${memberRoleLabel(m)}</span></td>
       <td>${m.emailVerified?'<span class="verified-chip"><i class="ti ti-check" style="font-size:11px"></i> Onaylı</span>':'<span class="unverified-chip"><i class="ti ti-x" style="font-size:11px"></i> Onaysız</span>'}</td>
       <td>${isPending?'<span class="unverified-chip"><i class="ti ti-clock" style="font-size:11px"></i> Bekliyor</span>':'<span class="verified-chip"><i class="ti ti-check" style="font-size:11px"></i> Aktif</span>'}</td>
       <td>
@@ -4132,6 +4149,7 @@ async function renderMembers(){
       </td>
       <td style="font-size:12px;color:#aaa">${esc(m.tarih)}</td>
       <td style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
+        <button onclick="openMemberEdit(${m.id})" style="font-size:12px;padding:4px 8px" title="Düzenle"><i class="ti ti-pencil"></i> Düzenle</button>
         ${m.id!==currentUser.id && isPending ? `
           <button onclick="approveMember(${m.id})" class="success-btn" style="font-size:12px;padding:4px 10px" title="Onayla">
             <i class="ti ti-check"></i> Onayla
@@ -4145,6 +4163,104 @@ async function renderMembers(){
       </td>
     </tr>`;
   }).join('');
+}
+
+/* ============ ÜYE EKLE / DÜZENLE (yönetici) ============ */
+let memberFormEditId=null;
+function memberRoleLabel(m){
+  if(m.role==='admin') return 'Yönetici';
+  return m.membershipType==='office'?'Emlak Ofisi':'Emlakçı';
+}
+function memberRoleValue(m){
+  if(m.role==='admin') return 'admin';
+  return m.membershipType==='office'?'office':'agent';
+}
+function cloudIdFor(docId){
+  return Array.from(String(docId)).reduce((n,ch)=>((n*31)+ch.charCodeAt(0))>>>0,7);
+}
+function openMemberAdd(){
+  if(currentUser?.role!=='admin') return;
+  memberFormEditId=null;
+  document.getElementById('memberFormTitle').innerHTML='<i class="ti ti-user-plus"></i> Yeni Üye';
+  ['mfAd','mfSoyad','mfKadi','mfEposta','mfTel','mfSifre'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mfRol').value='agent';
+  document.getElementById('mfSifreNot').textContent='(zorunlu, en az 4 karakter)';
+  document.getElementById('memberFormBox').classList.remove('hidden');
+  document.getElementById('mfAd').focus();
+}
+function openMemberEdit(id){
+  if(currentUser?.role!=='admin' && currentUser?.id!==id) return;
+  const m=members.find(x=>x.id===id); if(!m) return;
+  memberFormEditId=id;
+  document.getElementById('memberFormTitle').innerHTML='<i class="ti ti-pencil"></i> Üyeyi Düzenle: '+esc(m.ad)+' '+esc(m.soyad);
+  document.getElementById('mfAd').value=m.ad||'';
+  document.getElementById('mfSoyad').value=m.soyad||'';
+  document.getElementById('mfKadi').value=m.username||'';
+  document.getElementById('mfEposta').value=m.email||'';
+  document.getElementById('mfTel').value=m.tel||'';
+  document.getElementById('mfRol').value=memberRoleValue(m);
+  document.getElementById('mfSifre').value='';
+  document.getElementById('mfSifreNot').textContent='(boş bırakırsanız değişmez)';
+  document.getElementById('memberFormBox').classList.remove('hidden');
+  document.getElementById('memberFormBox').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeMemberForm(){
+  memberFormEditId=null;
+  document.getElementById('memberFormBox').classList.add('hidden');
+}
+async function saveMemberForm(){
+  if(currentUser?.role!=='admin' && memberFormEditId!==currentUser?.id) return;
+  const ad=document.getElementById('mfAd').value.trim();
+  const soyad=document.getElementById('mfSoyad').value.trim();
+  const kadi=document.getElementById('mfKadi').value.trim();
+  const eposta=document.getElementById('mfEposta').value.trim().toLowerCase();
+  const tel=document.getElementById('mfTel').value.trim();
+  const sifre=document.getElementById('mfSifre').value;
+  const rol=document.getElementById('mfRol').value;
+  const isAdd=memberFormEditId===null;
+  if(!ad||!kadi||!eposta){showToast('Ad, kullanıcı adı ve e-posta zorunlu','red');return;}
+  if(isAdd && sifre.length<4){showToast('Yeni üye için en az 4 karakterli şifre girin','red');return;}
+  if(!isAdd && sifre && sifre.length<4){showToast('Şifre en az 4 karakter olmalı','red');return;}
+  const norm=v=>String(v||'').trim().toLocaleLowerCase('tr-TR');
+  const cakisma=members.some(m=>m.id!==memberFormEditId && (norm(m.username)===norm(kadi) || norm(m.email)===norm(eposta)));
+  if(cakisma){showToast('Bu kullanıcı adı veya e-posta başka bir üyede kayıtlı','red');return;}
+  const role=rol==='admin'?'admin':'danisman';
+  const membershipType=rol==='office'?'office':'agent';
+  try{
+    const fs=await fsReady();
+    if(isAdd){
+      const ref=fs.collection(window.fsDb,'kullanicilar');
+      const dup=await fs.getDocs(fs.query(ref,fs.where('kullaniciAdi','==',kadi)));
+      if(!dup.empty) throw new Error('Bu kullanıcı adı bulutta zaten kayıtlı.');
+      const hash=await sha256Hex(sifre);
+      const tarih=new Date().toLocaleDateString('tr-TR');
+      const permissions={canViewPortfolio:false,canViewAppointments:true,canViewCustomers:true,canViewAllCustomers:false};
+      const docRef=await fs.addDoc(ref,{ad,soyad,kullaniciAdi:kadi,eposta,sifre:hash,tel,role,membershipType,permissions,onayDurumu:true,tarih,olusturmaTarihi:fs.serverTimestamp()});
+      members.push({id:cloudIdFor(docRef.id),kullaniciDocId:docRef.id,ad,soyad,username:kadi,email:eposta,tel,pass:hash,role,membershipType,permissions,emailVerified:true,approved:true,tarih});
+      showToast(`${ad} ${soyad} üye olarak eklendi.`,'green');
+    }else{
+      const m=members.find(x=>x.id===memberFormEditId);
+      if(!m) throw new Error('Üye bulunamadı.');
+      const hash=sifre?await sha256Hex(sifre):null;
+      if(m.kullaniciDocId){
+        const payload={ad,soyad,kullaniciAdi:kadi,eposta,tel,role,membershipType};
+        if(hash) payload.sifre=hash;
+        await fs.updateDoc(fs.doc(window.fsDb,'kullanicilar',m.kullaniciDocId),payload);
+      }else if(m.uid){
+        await fs.updateDoc(fs.doc(window.fsDb,'users',m.uid),{ad,soyad,username:kadi,email:eposta,tel,role,membershipType});
+      }
+      Object.assign(m,{ad,soyad,username:kadi,email:eposta,tel,role,membershipType});
+      if(hash) m.pass=hash;
+      if(currentUser && currentUser.id===m.id) currentUser=m;
+      showToast('Üye bilgileri güncellendi.','green');
+    }
+    saveMembers();
+    closeMemberForm();
+    renderMembers();
+    updatePendingBadge();
+  }catch(e){
+    showToast('Üye kaydedilemedi: '+e.message,'red');
+  }
 }
 
 async function approveMember(id){
@@ -4434,20 +4550,6 @@ function ctTakipTarafListeleriniDoldur(){['T1','T2'].forEach(t=>{const sel=docum
 function ctTakipTarafGetir(t){const id=document.getElementById('ct'+t+'MusteriSec')?.value;if(!id)return;const m=customers.find(c=>String(c.id)===String(id));if(!m)return;document.getElementById('ct'+t+'Ad').value=m.ad||'';document.getElementById('ct'+t+'Tc').value=musteriKimlikTc(m);document.getElementById('ct'+t+'Tel').value=m.tel||'';document.getElementById('ct'+t+'Email').value=m.email||'';document.getElementById('ct'+t+'Adres').value=musteriTaraAdres(m);}
 function ctTakipTurDegisti(){const t=document.getElementById('ctTur')?.value,s=t==='Satış Sözleşmesi',r=t==='Kira Sözleşmesi',p=document.getElementById('ctTaraflarPanel');if(!p)return;p.classList.toggle('hidden',!(s||r));document.getElementById('ctT1Title').textContent=s?'ALICI BİLGİLERİ *':'KİRAYA VEREN BİLGİLERİ *';document.getElementById('ctT2Title').textContent=s?'SATICI BİLGİLERİ *':'KİRACI BİLGİLERİ *';document.getElementById('ctT1Label').textContent=s?'Ad Soyad *':'Kiraya Veren Ad Soyad *';document.getElementById('ctT2Label').textContent=s?'Ad Soyad *':'Kiracı Ad Soyad *';document.getElementById('ctT1Ad').placeholder=s?'Alıcı ad soyad':'Kiraya veren ad soyad';document.getElementById('ctT2Ad').placeholder=s?'Satıcı ad soyad':'Kiracı ad soyad';document.getElementById('ctTarafHint').textContent=s?'Satışta alıcı ve satıcı birlikte kaydedilir.':'Kiralamada kiraya veren ve kiracı birlikte kaydedilir.';ctTakipTarafListeleriniDoldur();}
 
-function showAddContractForm(){
-  const oldEdit=document.getElementById('editContractForm'); if(oldEdit) oldEdit.classList.add('hidden'); const trackEdit=document.getElementById('editTrackingForm'); if(trackEdit) trackEdit.classList.add('hidden');
-  editingContractId = null;
-  const f = document.getElementById('addContractForm');
-  f.classList.toggle('hidden');
-  if(!f.classList.contains('hidden')){
-    ctDoldurMusteriDropdown();
-    ctTakipTurDegisti();
-    // Varsayılan tarih bugün
-    document.getElementById('ctOlusTarih').value = new Date().toISOString().split('T')[0];
-    f.scrollIntoView({behavior:'smooth',block:'start'});
-  }
-}
-
 function ctHizliLink(){
   document.getElementById('ctSablonPanel').classList.toggle('hidden');
 }
@@ -4513,54 +4615,6 @@ window.fsAuthReady = (async function(){
 })();
 // -----------------------------
   
-function addContract(){
-  const tur = document.getElementById('ctTur').value;
-  const musteri = document.getElementById('ctMusteri').value.trim();
-  if(!tur || !musteri){showToast('Sözleşme türü ve müşteri adı zorunlu','red');return;}
-  const sales = tur === 'Satış Sözleşmesi';
-  const rental = tur === 'Kira Sözleşmesi';
-  if((sales||rental) && (!document.getElementById('ctT1Ad').value.trim() || !document.getElementById('ctT2Ad').value.trim())){showToast(sales?'Alıcı ve satıcı bilgileri zorunludur':'Kiraya veren ve kiracı bilgileri zorunludur','red');return;}
-  contracts.unshift({
-    id: Date.now(),
-    tur,
-    musteri,
-    tel: document.getElementById('ctTel').value,
-    t1:{ad:document.getElementById('ctT1Ad').value.trim(),tc:document.getElementById('ctT1Tc').value.trim(),tel:document.getElementById('ctT1Tel').value,email:document.getElementById('ctT1Email').value.trim(),adres:document.getElementById('ctT1Adres').value.trim()},
-    t2:{ad:document.getElementById('ctT2Ad').value.trim(),tc:document.getElementById('ctT2Tc').value.trim(),tel:document.getElementById('ctT2Tel').value,email:document.getElementById('ctT2Email').value.trim(),adres:document.getElementById('ctT2Adres').value.trim()},
-    alici:sales?{ad:document.getElementById('ctT1Ad').value.trim(),tc:document.getElementById('ctT1Tc').value.trim(),tel:document.getElementById('ctT1Tel').value,email:document.getElementById('ctT1Email').value.trim(),adres:document.getElementById('ctT1Adres').value.trim()}:null,
-    satici:sales?{ad:document.getElementById('ctT2Ad').value.trim(),tc:document.getElementById('ctT2Tc').value.trim(),tel:document.getElementById('ctT2Tel').value,email:document.getElementById('ctT2Email').value.trim(),adres:document.getElementById('ctT2Adres').value.trim()}:null,
-    kirayaVeren:rental?document.getElementById('ctT1Ad').value.trim():'',
-    kiraci:rental?document.getElementById('ctT2Ad').value.trim():'',
-    ilan: document.getElementById('ctIlan').value.trim(),
-    satisFiyat: document.getElementById('ctSatisFiyat').value.replace(/[^\d]/g,''),
-    komisyon: document.getElementById('ctKomisyon').value.replace(/[^\d]/g,''),
-    kaparo: document.getElementById('ctKaparo').value.replace(/[^\d]/g,''),
-    kaparoYer: document.getElementById('ctKaparoYer').value,
-    kredi: document.getElementById('ctKredi').value.replace(/[^\d]/g,''),
-    banka: document.getElementById('ctBanka').value.trim(),
-    krediDurum: document.getElementById('ctKrediDurum').value,
-    experDustu: document.getElementById('ctExperDustu').value,
-    experSonuc: document.getElementById('ctExperSonuc').value,
-    experDeger: document.getElementById('ctExperDeger').value.replace(/[^\d]/g,''),
-    sonuc: document.getElementById('ctSonuc').value || 'Devam Ediyor',
-    bitisTarih: document.getElementById('ctBitisTarih').value,
-    olusTarih: document.getElementById('ctOlusTarih').value || new Date().toISOString().split('T')[0],
-    not: document.getElementById('ctNot').value.trim(),
-    link: document.getElementById('ctLink').value.trim(),
-    ekleyenId: currentUser.id,
-    ekleyen: currentUser.ad + ' ' + currentUser.soyad,
-    tarih: new Date().toLocaleDateString('tr-TR')
-  });
-  saveContracts();
-  ['ctTur','ctLink','ctMusteri','ctTel','ctT1Ad','ctT1Tc','ctT1Tel','ctT1Email','ctT1Adres','ctT2Ad','ctT2Tc','ctT2Tel','ctT2Email','ctT2Adres','ctT1MusteriSec','ctT2MusteriSec','ctIlan','ctSatisFiyat','ctKomisyon','ctKaparo','ctKaparoYer','ctKredi','ctBanka','ctKrediDurum','ctExperDustu','ctExperSonuc','ctExperDeger','ctSonuc','ctBitisTarih','ctOlusTarih','ctNot']
-    .forEach(id => {const e = document.getElementById(id); if(e) e.value = '';});
-  document.getElementById('ctMusteriSec').value = '';
-  document.getElementById('addContractForm').classList.add('hidden');
-  renderContracts();
-  updateHomeWidgets();
-  showToast('Sözleşme / Takip formu kaydedildi', 'green');
-}
-
 function renderContracts(){
   const filterTur = (document.getElementById('ctFilterTur')||{}).value || '';
   const filterSonuc = (document.getElementById('ctFilterSonuc')||{}).value || '';
@@ -4963,14 +5017,6 @@ function assignConsultant(contractId, consultantId){
 }
 
 /* ============ SATIŞLAR ============ */
-function openSaleForm(){
-  document.getElementById('ctTur').value='Satış Sözleşmesi';
-  showAddContractForm();
-}
-function openRentalForm(){
-  document.getElementById('ctTur').value='Kira Sözleşmesi';
-  showAddContractForm();
-}
 /* ============ MÜŞTERİ NO VE DOSYA ============ */
 function nextMusteriNo(){
   let max=0;
@@ -5921,12 +5967,6 @@ function updateHomeWidgets(){
 }
 function updateHomeStats(){
   const isAdmin=currentUser&&currentUser.role==='admin';
-  const myPortfolios=isAdmin?portfolios:portfolios.filter(p=>p.ekleyenId===(currentUser&&currentUser.id));
-  const myCustomers=isAdmin?customers:customers.filter(c=>c.ekleyenId===(currentUser&&currentUser.id));
-  document.getElementById('homeStatTotal').textContent=myPortfolios.length;
-  document.getElementById('homeStatSatilik').textContent=myPortfolios.filter(p=>p.durum==='Satılık'||p.durum==='Devren Satılık').length;
-  document.getElementById('homeStatKiralik').textContent=myPortfolios.filter(p=>p.durum==='Kiralık'||p.durum==='Devren Kiralık').length;
-  document.getElementById('homeStatMusteri').textContent=myCustomers.length;
   if(isAdmin) updateAdminNotifUI();
   renderAIEslesmeHome();
 }
@@ -6582,23 +6622,14 @@ function cancelTalepEdit(){
 function taleptenSozlesme(id){
   const t=talepkayitlari.find(x=>x.id===id);
   if(!t) return;
-  showTab('contracts',document.getElementById('tabContracts'));
-  showAddContractForm();
-  setTimeout(()=>{
-    const turEl=document.getElementById('ctTur');
-    if(turEl){
-      if(t.kategori==='kiralik_daire') turEl.value='Kira Sözleşmesi';
-      else turEl.value='Satış Sözleşmesi';
-    }
-    const mEl=document.getElementById('ctMusteri'); if(mEl) mEl.value=t.ad;
-    const telEl=document.getElementById('ctTel'); if(telEl) telEl.value=t.tel;
-    const notEl=document.getElementById('ctNot');
-    if(notEl){
-      const extra=[t.not,t.kkNot,t.mtNot].filter(Boolean).join(' | ');
-      notEl.value='Talep formundan: '+(extra||t.ad);
-    }
-    showToast('Müşteri bilgileri sözleşme formuna aktarıldı','blue');
-  },350);
+  const tur=t.kategori==='kiralik_daire'?'Kira Sözleşmesi':'Satış Sözleşmesi';
+  showTab('ctracking',document.getElementById('tabCTracking'));
+  openNewTrackingForm(tur);
+  const set=(elId,val)=>{const el=document.getElementById(elId); if(el) el.value=val||'';};
+  set('nctMusteri',t.ad);
+  set('nctTel',t.tel);
+  set('nctNot','Talep formundan: '+([t.not,t.kkNot,t.mtNot].filter(Boolean).join(' | ')||t.ad));
+  showToast('Müşteri bilgileri sözleşme formuna aktarıldı','blue');
 }
 
 async function deleteTalep(id){
