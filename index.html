@@ -1992,6 +1992,9 @@ tr:hover td{background:#F4F9FC}
         <div class="section-title"><i class="ti ti-shield-lock"></i> Güvenlik Bakımı</div>
         <p style="font-size:13px;color:#666;margin-bottom:1rem">Eski kayıtlarda kalmış şifre alanlarını buluttan temizler. Bu işlem geri alınamaz. Temizlenen eski kayıtların şifre ile eşleştirilmesi artık çalışmaz.</p>
         <button class="danger-btn" onclick="eskiSifreAlanlariniTemizle()"><i class="ti ti-trash"></i> Eski şifre alanlarını temizle</button>
+        <div style="height:10px"></div>
+        <p style="font-size:13px;color:#666;margin-bottom:8px">Sahibi olmayan eski talep, portföy ve satışları kayıtlı hesaplarla eşleştirir. Yalnızca sahibi belli olanlar bağlanır.</p>
+        <button class="primary" onclick="sahiplikleriOtomatikEsle()"><i class="ti ti-link"></i> Kayıt sahipliklerini eşleştir</button>
       </div>
 
       <!-- Faydalı Linkler Yönetimi -->
@@ -6829,6 +6832,24 @@ async function eskiSifreAlanlariniTemizle(){
     }
     showToast(n?n+' kayıttan eski şifre alanı silindi':'Silinecek eski şifre alanı yok','green');
   }catch(e){ console.error('Şifre alanı temizleme:',e); showToast('Temizleme hatası: '+e.message,'red'); }
+}
+// Yönetici: eski kayıtlarda yalnızca sayısal ekleyenId bulunan talep, portföy ve satışlara,
+// o kimliğe sahip kayıtlı hesabın uid'ini yazar. Eşleşmeyenler olduğu gibi kalır ve sayılır.
+function sahiplikleriOtomatikEsle(){
+  if(!currentUser||currentUser.role!=='admin'){showToast('Bu işlem yalnızca yönetici içindir','red');return;}
+  const uidOf=id=>{const m=(members||[]).find(x=>String(x.id)===String(id)&&x.uid);return m?m.uid:'';};
+  let esleşen=0, kalan=0;
+  const isle=(liste)=>{
+    (liste||[]).forEach(k=>{
+      if(k.ekleyenUid) return;
+      const uid=uidOf(k.ekleyenId);
+      if(uid){k.ekleyenUid=uid; esleşen++;} else kalan++;
+    });
+  };
+  isle(talepkayitlari); isle(portfolios); isle(contracts.filter(c=>c.tur==='Satış Sözleşmesi'));
+  saveTalep(); save(); saveContracts();
+  showToast(`${esleşen} kayıt eşleştirildi, ${kalan} kayıt eşleşmedi`,kalan?'amber':'green');
+  return {esleşen,kalan};
 }
 function updateBackupInfo(){
   const el = document.getElementById('lastBackupInfo');
