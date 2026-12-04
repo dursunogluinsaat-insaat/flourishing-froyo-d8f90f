@@ -1312,6 +1312,15 @@ tr:hover td{background:#F4F9FC}
           </table>
         </div>
       </div>
+      <div class="section-title" style="margin-top:1.5rem;margin-bottom:0.75rem"><i class="ti ti-circle-x"></i> İptal / Red Edilen Satışlar</div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Müşteri</th><th>Telefon</th><th>Mülk / İlan</th><th>Satış Bedeli</th><th>Kapora</th><th>Kapora Yeri</th><th>Kredi</th><th>Banka</th><th>Kredi Onay</th><th>Eksper</th><th>Sonuç</th><th>Bitiş Tarihi</th><th>Not</th><th>Danışman</th><th>Ekleyen</th><th></th></tr></thead>
+            <tbody id="salesArchiveTable"><tr><td colspan="15" style="text-align:center;color:#aaa;padding:1.5rem">İptal veya red edilen satış yok</td></tr></tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
     <!-- KİRALAMALAR -->
@@ -4823,8 +4832,8 @@ function renderCTracking(){
   const fTur = document.getElementById('ctrkTurFilter').value;
   const isAdmin = currentUser.role==='admin';
   let list = isAdmin ? contracts : contracts.filter(c=>c.ekleyenId===currentUser.id || (c.tur==='Satış Sözleşmesi' && satisGorunur(c)));
-  // Tamamlanmış satış ve kiralamalar Satışlar/Kiralamalar'da kalır; takipten gizlenir.
-  list = list.filter(c => !((c.tur === 'Kira Sözleşmesi' || c.tur === 'Satış Sözleşmesi') && c.sonuc === 'Tamamlandı'));
+  // Tamamlanan, iptal edilen ve kredisi reddedilen satışlar takipten gizlenir (Satışlar'da ayrı tutulur).
+  list = list.filter(c => !((c.tur === 'Kira Sözleşmesi' && c.sonuc === 'Tamamlandı') || (c.tur === 'Satış Sözleşmesi' && (c.sonuc === 'Tamamlandı' || c.sonuc === 'İptal / Vazgeçildi' || c.krediDurum === 'Reddedildi'))));
   if(fSonuc) list = list.filter(c=>c.sonuc===fSonuc);
   if(fTur) list = list.filter(c=>c.tur===fTur);
   const tb = document.getElementById('ctrackingTable');
@@ -5044,12 +5053,12 @@ function renderSales(){
   let list = isAdmin ? contracts : contracts.filter(satisGorunur);
   list = list.filter(c=>c.tur==='Satış Sözleşmesi');
   // Satışlar yalnızca tamamlanmış satışları gösterir; devam edenler Müşteri Takip'te kalır.
-  list = list.filter(c=>c.sonuc==='Tamamlandı');
-  const tb = document.getElementById('salesTable');
-  if(!list.length){tb.innerHTML='<tr><td colspan="15" style="text-align:center;color:#aaa;padding:1.5rem">Satış kaydı bulunamadı</td></tr>';return;}
+  const satisListe = list.filter(c=>c.sonuc==='Tamamlandı');
+  // İptal edilen veya kredisi reddedilen satışlar ayrı bölümde tutulur (takipte ve tamamlananlarda görünmez).
+  const kapaliListe = list.filter(c=>c.sonuc!=='Tamamlandı' && (c.sonuc==='İptal / Vazgeçildi' || c.krediDurum==='Reddedildi'));
   const sonucColors={'Tamamlandı':'badge-green','Devam Ediyor':'badge-amber','İptal / Vazgeçildi':'badge-red'};
   const krediColors={'Onaylandı':'badge-green','Başvuru Yapıldı':'badge-amber','Reddedildi':'badge-red','Kullanılmayacak':'badge-gray'};
-  tb.innerHTML = list.map(c=>`<tr class="ctr-row" onclick="contractDosyaAc(event,'${c.id}')" style="cursor:pointer">
+  const satisRow = c=>`<tr class="ctr-row" onclick="contractDosyaAc(event,'${c.id}')" style="cursor:pointer">
     <td style="font-weight:600">${esc(c.musteri)}<div style="font-size:11px;color:#1A5276;font-weight:700">${esc(contractMusteriNo(c)||'')}</div></td>
     <td style="white-space:nowrap">${esc(c.tel||'-')}</td>
     <td style="font-size:12px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(c.ilan||'')}">${esc(c.ilan||'-')}</td>
@@ -5066,7 +5075,11 @@ function renderSales(){
     <td><select onchange="assignConsultant('${c.id}',this.value)" style="min-width:150px;font-size:12px;padding:5px">${consultantOptions(c.danismanId)}</select></td>
     <td><span class="badge badge-teal" style="font-size:11px">${esc(c.ekleyen)}</span></td>
     <td>${isAdmin||c.ekleyenId===currentUser.id?`<button onclick="showTab('ctracking',document.getElementById('tabCTracking'));editContractFromTracking('${c.id}')" style="font-size:12px;padding:4px 8px;color:#1A5276" title="Düzenle"><i class="ti ti-pencil"></i></button><button onclick="deleteContract('${c.id}')" style="font-size:12px;padding:4px 8px;color:#c00" title="Sil"><i class="ti ti-trash"></i></button>`:''}</td>
-  </tr>`).join('');
+  </tr>`;
+  const tb = document.getElementById('salesTable');
+  tb.innerHTML = satisListe.length ? satisListe.map(satisRow).join('') : '<tr><td colspan="15" style="text-align:center;color:#aaa;padding:1.5rem">Tamamlanmış satış kaydı bulunamadı</td></tr>';
+  const ab = document.getElementById('salesArchiveTable');
+  if(ab) ab.innerHTML = kapaliListe.length ? kapaliListe.map(satisRow).join('') : '<tr><td colspan="15" style="text-align:center;color:#aaa;padding:1.5rem">İptal veya red edilen satış yok</td></tr>';
 }
 
 /* ============ KİRALAMALAR ============ */
