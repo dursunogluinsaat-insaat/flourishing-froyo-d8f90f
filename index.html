@@ -7356,9 +7356,10 @@ function renderIslemTablo(){
       // Mevcut yerel kayıtları da buluta taşı: danışmanlar hariç.
       // Danışmanlar cihazlar arası tutarlılık için yalnızca açık ekleme/silme işlemlerinde buluta yazılır.
       await _upsertAll(MUSTERI_COL,'c',customers);
-      await _upsertAll(TALEP_COL,'t',talepkayitlari);
+      // Talep ve satışlar üyeler için yalnızca kendi kayıtlarını yazar (kurallar başkasının kaydına izin vermez).
+      if(typeof window.crmBulutTalepleriKaydet==='function') await window.crmBulutTalepleriKaydet(); else await _upsertAll(TALEP_COL,'t',talepkayitlari);
       await _upsertAll(RANDEVU_COL,'r',appointments);
-      await _upsertAll(SATIS_COL,'s',(contracts||[]).filter(c=>c.tur==='Satış Sözleşmesi'));
+      if(typeof window.crmBulutSatislariKaydet==='function') await window.crmBulutSatislariKaydet(); else await _upsertAll(SATIS_COL,'s',(contracts||[]).filter(c=>c.tur==='Satış Sözleşmesi'));
       await _upsertAll(KIRALAMA_COL,'k',(contracts||[]).filter(c=>c.tur==='Kira Sözleşmesi'));
       await _upsertAll(SOZLESME_COL,'z',sozlesmeBelgeleri);
       localStorage.removeItem('emlak_sozlesme_belgeleri_v1'); // eski yerel kopya buluta aktarıldı
