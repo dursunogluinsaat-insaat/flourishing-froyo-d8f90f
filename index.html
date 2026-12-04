@@ -1239,6 +1239,7 @@ tr:hover td{background:#F4F9FC}
           <div><label>Kayıtlı Müşteri (opsiyonel)</label><select id="nctMusteriSec" onchange="nctMusteriGetir()"></select></div>
           <div><label>Müşteri</label><input id="nctMusteri"></div>
           <div><label>Telefon</label><input id="nctTel"></div>
+          <div class="nct-satis"><label>Bağlı Portföy (opsiyonel)</label><select id="nctPortfoy" onchange="nctPortfoyGetir()"></select></div>
           <div><label>Mülk / İlan</label><input id="nctIlan"></div>
           <div><label>Satış / Kira Bedeli</label><input id="nctSatisFiyat"></div>
           <div><label>Komisyon</label><input id="nctKomisyon"></div>
@@ -4577,6 +4578,7 @@ function saveContractEdit(){
   if(editingContractId === null) return;
   const c = contracts.find(x => String(x.id) === String(editingContractId));
   if(!c) return;
+  if(!canEditContract(c)){showToast('Bu kaydı düzenleme yetkiniz yok','red');return;}
   const tur = document.getElementById('ectTur').value;
   const musteri = document.getElementById('ectMusteri').value.trim();
   if(!tur || !musteri){showToast('Sözleşme türü ve müşteri adı zorunlu','red');return;}
@@ -4619,6 +4621,7 @@ function cancelContractEdit(){
 }
 
 function deleteContract(id){
+  if(!canEditContract(contracts.find(x=>String(x.id)===String(id)))){showToast('Bu kaydı silme yetkiniz yok','red');return;}
   if(!confirm('Bu kaydı silmek istediğinizden emin misiniz?')) return;
   contracts = contracts.filter(c => String(c.id) !== String(id));
   saveContracts();
@@ -4714,10 +4717,41 @@ function checkAndShowNotifPopups(){
 
 /* ============ MÜŞTERİ TAKİP ============ */
 /* ============ YENİ MÜŞTERİ TAKİP KAYDI ============ */
-const NCT_ALANLAR=['nctMusteri','nctTel','nctIlan','nctSatisFiyat','nctKomisyon','nctKaparo','nctKaparoYer','nctKredi','nctBanka','nctKrediDurum','nctExperDustu','nctExperSonuc','nctExperDeger','nctAsama','nctSonuc','nctBitisTarih','nctNot','nctMusteriSec'];
+const NCT_ALANLAR=['nctMusteri','nctTel','nctIlan','nctSatisFiyat','nctKomisyon','nctKaparo','nctKaparoYer','nctKredi','nctBanka','nctKrediDurum','nctExperDustu','nctExperSonuc','nctExperDeger','nctAsama','nctSonuc','nctBitisTarih','nctNot','nctMusteriSec','nctPortfoy'];
+function nctUygunPortfoyler(){
+  const isAdmin=currentUser.role==='admin';
+  return (portfolios||[]).filter(p=>isAdmin||String(p.ekleyenId)===String(currentUser.id));
+}
+function nctPortfoyDoldur(){
+  const sel=document.getElementById('nctPortfoy');
+  if(!sel) return;
+  sel.innerHTML='<option value="">— Portföyden getir (opsiyonel) —</option>'+nctUygunPortfoyler().map(p=>`<option value="${esc(String(p.id))}">${esc(p.baslik||'')}${p.ortakUid?' · bölüşümlü':''}</option>`).join('');
+}
+function nctPortfoyGetir(){
+  const id=document.getElementById('nctPortfoy').value;
+  if(!id) return;
+  const p=(portfolios||[]).find(x=>String(x.id)===String(id));
+  if(!p) return;
+  document.getElementById('nctIlan').value=[p.baslik,p.konum].filter(Boolean).join(' / ');
+  document.getElementById('nctSatisFiyat').value=p.fiyat||'';
+  if(p.tel && !document.getElementById('nctTel').value) document.getElementById('nctTel').value=p.tel;
+  if(p.musteri && !document.getElementById('nctMusteri').value) document.getElementById('nctMusteri').value=p.musteri;
+}
+// Seçilen portföyün paylaşım bilgisi takip kaydına yazılır; ortak bu kayıttan görüntüleme yetkisi alır.
+function nctPortfoyAlanlari(){
+  const id=document.getElementById('nctPortfoy')?.value;
+  if(!id) return {};
+  const p=(portfolios||[]).find(x=>String(x.id)===String(id));
+  if(!p) return {};
+  return {paylasim:{portfolioId:p.id}, portfoyUid:p.ekleyenUid||'', ortakUid:p.ortakUid||'', ekleyenUid:currentUser.uid||''};
+}
+function canEditContract(c){
+  return !!c && (currentUser.role==='admin'||String(c.ekleyenId)===String(currentUser.id));
+}
 function nctTurDegisti(){
   const tur=document.getElementById('nctTur').value;
   const satis=tur==='Satış Sözleşmesi';
+  if(satis) nctPortfoyDoldur();
   document.querySelectorAll('#addTrackingForm .nct-satis').forEach(el=>el.classList.toggle('hidden',tur==='Kira Sözleşmesi'));
   document.querySelectorAll('#addTrackingForm .nct-asama').forEach(el=>el.classList.toggle('hidden',!satis));
 }
@@ -4779,7 +4813,7 @@ function saveNewTracking(){
     bitisTarih:document.getElementById('nctBitisTarih').value,
     olusTarih:document.getElementById('nctOlusTarih').value||new Date().toISOString().split('T')[0],
     not:document.getElementById('nctNot').value.trim(),
-    musteriNo, ekleyenId:currentUser.id, ekleyen, tarih:new Date().toLocaleDateString('tr-TR')
+    musteriNo, ekleyenId:currentUser.id, ekleyen, ...(satis?nctPortfoyAlanlari():{}), tarih:new Date().toLocaleDateString('tr-TR')
   });
   saveContracts();
   document.getElementById('addTrackingForm').classList.add('hidden');
@@ -4796,7 +4830,7 @@ function renderCTracking(){
   const fSonuc = document.getElementById('ctrkFilter').value;
   const fTur = document.getElementById('ctrkTurFilter').value;
   const isAdmin = currentUser.role==='admin';
-  let list = isAdmin ? contracts : contracts.filter(c=>c.ekleyenId===currentUser.id);
+  let list = isAdmin ? contracts : contracts.filter(c=>c.ekleyenId===currentUser.id || (c.tur==='Satış Sözleşmesi' && satisGorunur(c)));
   // Tamamlanmış kiralamalar arşivde kalır; yalnız aktif müşteri takibinden gizlenir.
   list = list.filter(c => !(c.tur === 'Kira Sözleşmesi' && c.sonuc === 'Tamamlandı'));
   if(fSonuc) list = list.filter(c=>c.sonuc===fSonuc);
@@ -4823,6 +4857,7 @@ function renderCTracking(){
 }
 
 function editContractFromTracking(id){
+  if(!canEditContract(contracts.find(x=>String(x.id)===String(id)))){showToast('Bu kaydı düzenleme yetkiniz yok (yalnızca görüntüleme)','red');return;}
   editContract(id);
   const ef=document.getElementById('editTrackingForm');
   if(!ef) return;
@@ -4832,6 +4867,7 @@ function editContractFromTracking(id){
   ef.scrollIntoView({behavior:'smooth',block:'start'});
 }
 function deleteContractFromTracking(id){
+  if(!canEditContract(contracts.find(x=>String(x.id)===String(id)))){showToast('Bu kaydı silme yetkiniz yok','red');return;}
   if(!confirm('Bu müşteri takip kaydını silmek istediğinizden emin misiniz?')) return;
   contracts=contracts.filter(c=>String(c.id)!==String(id));
   saveContracts(); renderCTracking(); renderContracts(); updateHomeWidgets();
