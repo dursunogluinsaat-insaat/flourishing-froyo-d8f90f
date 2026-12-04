@@ -1,0 +1,30 @@
+rules_version = '2';
+// Storage kuralları. Yayınlamadan önce Storage'ın etkin olması (Blaze planı) gerekir.
+// Yalnızca onaylı CRM kullanıcıları portföy fotoğraf ve belgelerini yükleyip okuyabilir.
+// Silme yalnızca yöneticiye açıktır.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function approvedUser() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/kullanicilar/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/kullanicilar/$(request.auth.uid)).data.onayDurumu == true;
+    }
+    function adminUser() {
+      return approvedUser()
+        && firestore.get(/databases/(default)/documents/kullanicilar/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    match /crm_portfoy_dosyalari/{file} {
+      allow read: if approvedUser();
+      allow create: if approvedUser()
+        && request.resource.size < 15 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf');
+      allow update: if false;
+      allow delete: if adminUser();
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
