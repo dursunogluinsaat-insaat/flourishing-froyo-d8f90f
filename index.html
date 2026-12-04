@@ -1304,14 +1304,6 @@ tr:hover td{background:#F4F9FC}
         <div class="section-title" style="margin-bottom:0;border:none;padding:0"><i class="ti ti-cash"></i> Satışlar</div>
         <button class="primary" onclick="openSaleForm()"><i class="ti ti-plus"></i> Yeni Satış Ekle</button>
       </div>
-      <div style="display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap">
-        <select id="salesFilter" style="max-width:200px" onchange="renderSales()">
-          <option value="">Tüm Sonuçlar</option>
-          <option value="Devam Ediyor">Devam Ediyor</option>
-          <option value="Tamamlandı">Tamamlandı</option>
-          <option value="İptal / Vazgeçildi">İptal / Vazgeçildi</option>
-        </select>
-      </div>
       <div class="card" style="padding:0;overflow:hidden">
         <div style="overflow-x:auto">
           <table>
@@ -4831,8 +4823,8 @@ function renderCTracking(){
   const fTur = document.getElementById('ctrkTurFilter').value;
   const isAdmin = currentUser.role==='admin';
   let list = isAdmin ? contracts : contracts.filter(c=>c.ekleyenId===currentUser.id || (c.tur==='Satış Sözleşmesi' && satisGorunur(c)));
-  // Tamamlanmış kiralamalar arşivde kalır; yalnız aktif müşteri takibinden gizlenir.
-  list = list.filter(c => !(c.tur === 'Kira Sözleşmesi' && c.sonuc === 'Tamamlandı'));
+  // Tamamlanmış satış ve kiralamalar Satışlar/Kiralamalar'da kalır; takipten gizlenir.
+  list = list.filter(c => !((c.tur === 'Kira Sözleşmesi' || c.tur === 'Satış Sözleşmesi') && c.sonuc === 'Tamamlandı'));
   if(fSonuc) list = list.filter(c=>c.sonuc===fSonuc);
   if(fTur) list = list.filter(c=>c.tur===fTur);
   const tb = document.getElementById('ctrackingTable');
@@ -5048,11 +5040,11 @@ function satisGorunur(c){
   return !!currentUser.uid && (c.portfoyUid===currentUser.uid || c.ortakUid===currentUser.uid);
 }
 function renderSales(){
-  const fSonuc = document.getElementById('salesFilter').value;
   const isAdmin = currentUser.role==='admin';
   let list = isAdmin ? contracts : contracts.filter(satisGorunur);
   list = list.filter(c=>c.tur==='Satış Sözleşmesi');
-  if(fSonuc) list = list.filter(c=>c.sonuc===fSonuc);
+  // Satışlar yalnızca tamamlanmış satışları gösterir; devam edenler Müşteri Takip'te kalır.
+  list = list.filter(c=>c.sonuc==='Tamamlandı');
   const tb = document.getElementById('salesTable');
   if(!list.length){tb.innerHTML='<tr><td colspan="15" style="text-align:center;color:#aaa;padding:1.5rem">Satış kaydı bulunamadı</td></tr>';return;}
   const sonucColors={'Tamamlandı':'badge-green','Devam Ediyor':'badge-amber','İptal / Vazgeçildi':'badge-red'};
