@@ -651,7 +651,7 @@ tr:hover td{background:#F4F9FC}
       <button class="tab" id="tabAddPortfolio" onclick="showTab('addPortfolio',this)"><i class="ti ti-plus"></i> Portföy Ekle</button>
       <button class="tab" onclick="showTab('appointments',this)"><i class="ti ti-calendar"></i> Randevular</button>
       <button class="tab" onclick="showTab('addAppointment',this)"><i class="ti ti-plus"></i> Randevu Ekle</button>
-      <button class="tab" id="tabCustomers" onclick="showTab('customers',this)"><i class="ti ti-user-plus"></i> Müşteri Kayıt</button>
+      <button class="tab" id="tabCustomers" onclick="showTab('customers',this)"><i class="ti ti-user-plus"></i> Müşteriler</button>
       <button class="tab" id="tabCTracking" onclick="showTab('ctracking',this)"><i class="ti ti-activity"></i> Müşteri Takip</button>
       <button class="tab" id="tabSales" onclick="showTab('sales',this)"><i class="ti ti-cash"></i> Satışlar</button>
       <button class="tab" id="tabRentals" onclick="showTab('rentals',this)"><i class="ti ti-key"></i> Kiralamalar</button>
@@ -1013,7 +1013,7 @@ tr:hover td{background:#F4F9FC}
     <div id="tab-customers" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
         <div class="section-title" style="margin-bottom:0;border:none;padding:0"><i class="ti ti-users"></i> Müşterilerim</div>
-        <button class="primary" onclick="showAddCustomerForm()"><i class="ti ti-plus"></i> Müşteri Ekle</button>
+        <button class="primary" onclick="showAddCustomerForm()"><i class="ti ti-plus"></i> Yeni Müşteri Ekle</button>
       </div>
 
       <!-- Müşteri Ekle Formu -->
@@ -1304,19 +1304,20 @@ tr:hover td{background:#F4F9FC}
         <div class="section-title" style="margin-bottom:0;border:none;padding:0"><i class="ti ti-cash"></i> Satışlar</div>
         <button class="primary" onclick="openSaleForm()"><i class="ti ti-plus"></i> Yeni Satış Ekle</button>
       </div>
-      <div style="display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap">
-        <select id="salesFilter" style="max-width:200px" onchange="renderSales()">
-          <option value="">Tüm Sonuçlar</option>
-          <option value="Devam Ediyor">Devam Ediyor</option>
-          <option value="Tamamlandı">Tamamlandı</option>
-          <option value="İptal / Vazgeçildi">İptal / Vazgeçildi</option>
-        </select>
-      </div>
       <div class="card" style="padding:0;overflow:hidden">
         <div style="overflow-x:auto">
           <table>
             <thead><tr><th>Müşteri</th><th>Telefon</th><th>Mülk / İlan</th><th>Satış Bedeli</th><th>Kapora</th><th>Kapora Yeri</th><th>Kredi</th><th>Banka</th><th>Kredi Onay</th><th>Eksper</th><th>Sonuç</th><th>Bitiş Tarihi</th><th>Not</th><th>Danışman</th><th>Ekleyen</th><th></th></tr></thead>
             <tbody id="salesTable"><tr><td colspan="16" style="text-align:center;color:#aaa;padding:1.5rem">Satış kaydı bulunamadı</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="section-title" style="margin-top:1.5rem;margin-bottom:0.75rem"><i class="ti ti-circle-x"></i> İptal / Red Edilen Satışlar</div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>Müşteri</th><th>Telefon</th><th>Mülk / İlan</th><th>Satış Bedeli</th><th>Kapora</th><th>Kapora Yeri</th><th>Kredi</th><th>Banka</th><th>Kredi Onay</th><th>Eksper</th><th>Sonuç</th><th>Bitiş Tarihi</th><th>Not</th><th>Danışman</th><th>Ekleyen</th><th></th></tr></thead>
+            <tbody id="salesArchiveTable"><tr><td colspan="15" style="text-align:center;color:#aaa;padding:1.5rem">İptal veya red edilen satış yok</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -4831,8 +4832,8 @@ function renderCTracking(){
   const fTur = document.getElementById('ctrkTurFilter').value;
   const isAdmin = currentUser.role==='admin';
   let list = isAdmin ? contracts : contracts.filter(c=>c.ekleyenId===currentUser.id || (c.tur==='Satış Sözleşmesi' && satisGorunur(c)));
-  // Tamamlanmış kiralamalar arşivde kalır; yalnız aktif müşteri takibinden gizlenir.
-  list = list.filter(c => !(c.tur === 'Kira Sözleşmesi' && c.sonuc === 'Tamamlandı'));
+  // Tamamlanan, iptal edilen ve kredisi reddedilen satışlar takipten gizlenir (Satışlar'da ayrı tutulur).
+  list = list.filter(c => !((c.tur === 'Kira Sözleşmesi' && c.sonuc === 'Tamamlandı') || (c.tur === 'Satış Sözleşmesi' && (c.sonuc === 'Tamamlandı' || c.sonuc === 'İptal / Vazgeçildi' || c.krediDurum === 'Reddedildi'))));
   if(fSonuc) list = list.filter(c=>c.sonuc===fSonuc);
   if(fTur) list = list.filter(c=>c.tur===fTur);
   const tb = document.getElementById('ctrackingTable');
@@ -4858,6 +4859,7 @@ function renderCTracking(){
 
 function editContractFromTracking(id){
   if(!canEditContract(contracts.find(x=>String(x.id)===String(id)))){showToast('Bu kaydı düzenleme yetkiniz yok (yalnızca görüntüleme)','red');return;}
+  document.getElementById('addTrackingForm')?.classList.add('hidden');
   editContract(id);
   const ef=document.getElementById('editTrackingForm');
   if(!ef) return;
@@ -5047,16 +5049,16 @@ function satisGorunur(c){
   return !!currentUser.uid && (c.portfoyUid===currentUser.uid || c.ortakUid===currentUser.uid);
 }
 function renderSales(){
-  const fSonuc = document.getElementById('salesFilter').value;
   const isAdmin = currentUser.role==='admin';
   let list = isAdmin ? contracts : contracts.filter(satisGorunur);
   list = list.filter(c=>c.tur==='Satış Sözleşmesi');
-  if(fSonuc) list = list.filter(c=>c.sonuc===fSonuc);
-  const tb = document.getElementById('salesTable');
-  if(!list.length){tb.innerHTML='<tr><td colspan="15" style="text-align:center;color:#aaa;padding:1.5rem">Satış kaydı bulunamadı</td></tr>';return;}
+  // Satışlar yalnızca tamamlanmış satışları gösterir; devam edenler Müşteri Takip'te kalır.
+  const satisListe = list.filter(c=>c.sonuc==='Tamamlandı');
+  // İptal edilen veya kredisi reddedilen satışlar ayrı bölümde tutulur (takipte ve tamamlananlarda görünmez).
+  const kapaliListe = list.filter(c=>c.sonuc!=='Tamamlandı' && (c.sonuc==='İptal / Vazgeçildi' || c.krediDurum==='Reddedildi'));
   const sonucColors={'Tamamlandı':'badge-green','Devam Ediyor':'badge-amber','İptal / Vazgeçildi':'badge-red'};
   const krediColors={'Onaylandı':'badge-green','Başvuru Yapıldı':'badge-amber','Reddedildi':'badge-red','Kullanılmayacak':'badge-gray'};
-  tb.innerHTML = list.map(c=>`<tr class="ctr-row" onclick="contractDosyaAc(event,'${c.id}')" style="cursor:pointer">
+  const satisRow = c=>`<tr class="ctr-row" onclick="contractDosyaAc(event,'${c.id}')" style="cursor:pointer">
     <td style="font-weight:600">${esc(c.musteri)}<div style="font-size:11px;color:#1A5276;font-weight:700">${esc(contractMusteriNo(c)||'')}</div></td>
     <td style="white-space:nowrap">${esc(c.tel||'-')}</td>
     <td style="font-size:12px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(c.ilan||'')}">${esc(c.ilan||'-')}</td>
@@ -5073,7 +5075,11 @@ function renderSales(){
     <td><select onchange="assignConsultant('${c.id}',this.value)" style="min-width:150px;font-size:12px;padding:5px">${consultantOptions(c.danismanId)}</select></td>
     <td><span class="badge badge-teal" style="font-size:11px">${esc(c.ekleyen)}</span></td>
     <td>${isAdmin||c.ekleyenId===currentUser.id?`<button onclick="showTab('ctracking',document.getElementById('tabCTracking'));editContractFromTracking('${c.id}')" style="font-size:12px;padding:4px 8px;color:#1A5276" title="Düzenle"><i class="ti ti-pencil"></i></button><button onclick="deleteContract('${c.id}')" style="font-size:12px;padding:4px 8px;color:#c00" title="Sil"><i class="ti ti-trash"></i></button>`:''}</td>
-  </tr>`).join('');
+  </tr>`;
+  const tb = document.getElementById('salesTable');
+  tb.innerHTML = satisListe.length ? satisListe.map(satisRow).join('') : '<tr><td colspan="15" style="text-align:center;color:#aaa;padding:1.5rem">Tamamlanmış satış kaydı bulunamadı</td></tr>';
+  const ab = document.getElementById('salesArchiveTable');
+  if(ab) ab.innerHTML = kapaliListe.length ? kapaliListe.map(satisRow).join('') : '<tr><td colspan="15" style="text-align:center;color:#aaa;padding:1.5rem">İptal veya red edilen satış yok</td></tr>';
 }
 
 /* ============ KİRALAMALAR ============ */
@@ -6894,7 +6900,7 @@ const GUIDE_TOPICS=[
  {k:'portföy ekle yeni mülk ekle ilan ekle',t:'Portföy Ekle',tab:'addPortfolio',perm:'canViewPortfolio',a:'Portföy Ekle ekranında mülk sahibinin bilgilerini, mülkün özelliklerini ve gerekiyorsa tapu/sözleşme gibi belge ve fotoğraflarını girerek yeni kayıt oluşturursunuz.'},
  {k:'randevu takvim görüşme',t:'Randevular',tab:'appointments',a:'Randevular sekmesinde planlanan görüşmeleri görürsünüz. Yeni randevu için “Randevu Ekle” sekmesini kullanın. Sistem yaklaşan randevular için sizi hatırlatır.'},
  {k:'randevu ekle yeni randevu',t:'Randevu Ekle',tab:'addAppointment',a:'Randevu Ekle ekranında müşteriyi, tarihi ve saati seçerek yeni görüşme planlarsınız.'},
- {k:'müşteri musteri kayıt alıcı satıcı',t:'Müşteri Kayıt',tab:'customers',perm:'canViewCustomers',a:'Müşteri Kayıt ekranında alıcı, satıcı veya kiracı adaylarının iletişim ve talep bilgilerini kaydedersiniz. Yetkiniz yoksa yalnızca kendi eklediğiniz müşterileri görürsünüz.'},
+ {k:'müşteri musteri kayıt alıcı satıcı',t:'Müşteriler',tab:'customers',perm:'canViewCustomers',a:'Müşteri Kayıt ekranında alıcı, satıcı veya kiracı adaylarının iletişim ve talep bilgilerini kaydedersiniz. Yetkiniz yoksa yalnızca kendi eklediğiniz müşterileri görürsünüz.'},
  {k:'takip müşteri takip görüşme notu',t:'Müşteri Takip',tab:'ctracking',perm:'canViewCustomers',a:'Müşteri Takip, müşterilerle yapılan görüşmelerin ve sürecin takip edildiği bölümdür. Kayıtlara tıklayarak düzenleme yapabilirsiniz.'},
  {k:'satış satis',t:'Satışlar',tab:'sales',a:'Satışlar sekmesi, gerçekleşen satış işlemlerinizi takip etmeniz içindir.'},
  {k:'kira kiralama kiracı',t:'Kiralamalar',tab:'rentals',a:'Kiralamalar sekmesi, kiralama işlemlerinizi takip etmeniz içindir.'},
