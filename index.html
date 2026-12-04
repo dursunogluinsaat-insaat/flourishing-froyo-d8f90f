@@ -2919,6 +2919,14 @@ async function saveProfile(){
 }
 
 /* ============ AVATAR & LOGO ============ */
+// Oturumdaki kullanıcının kayıt sırasını bulur; listede yoksa ekler.
+function mevcutUyeIdx(){
+  let idx=members.findIndex(m=>m.id===currentUser.id);
+  if(idx<0 && currentUser.kullaniciDocId) idx=members.findIndex(m=>m.kullaniciDocId===currentUser.kullaniciDocId);
+  if(idx<0){ members.push(currentUser); idx=members.length-1; }
+  return idx;
+}
+
 function handleAvatarUpload(input){
   const file=input.files[0];
   input.value='';
@@ -2932,8 +2940,7 @@ function handleAvatarUpload(input){
     try{
       let data=e.target.result;
       try{data=await shrinkDataUrl(data,256);}catch(err){console.warn('Fotoğraf küçültülemedi:',err);}
-      const idx=members.findIndex(m=>m.id===currentUser.id);
-      if(idx<0){showToast('Oturum bilgisi bulunamadı, lütfen yeniden giriş yapın','red');return;}
+      const idx=mevcutUyeIdx();
       members[idx].avatar=data;
       currentUser=members[idx];
       saveMembers();
@@ -2952,7 +2959,7 @@ function handleAvatarUpload(input){
 }
 
 function removeAvatar(){
-  const idx=members.findIndex(m=>m.id===currentUser.id);
+  const idx=mevcutUyeIdx();
   delete members[idx].avatar;
   currentUser=members[idx];
   saveMembers();
