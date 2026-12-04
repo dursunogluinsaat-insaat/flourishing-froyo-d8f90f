@@ -817,6 +817,7 @@ tr:hover td{background:#F4F9FC}
     <!-- PORTFÖY LİSTESİ -->
     <div id="tab-portfolio" class="hidden">
       <div style="display:flex;gap:8px;margin-bottom:1rem;flex-wrap:wrap">
+        <button onclick="portfoyleriCsvAktar()"><i class="ti ti-file-spreadsheet"></i> Excel'e Aktar</button>
         <input type="text" id="searchInput" placeholder="Ara: başlık, konum, tür..." style="max-width:260px" oninput="renderPortfolio()"/>
         <select id="filterType" style="max-width:160px" onchange="renderPortfolio()">
           <option value="">Tüm türler</option>
@@ -1014,6 +1015,7 @@ tr:hover td{background:#F4F9FC}
     <div id="tab-customers" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
         <div class="section-title" style="margin-bottom:0;border:none;padding:0"><i class="ti ti-users"></i> Müşterilerim</div>
+        <button onclick="musterileriCsvAktar()"><i class="ti ti-file-spreadsheet"></i> Excel'e Aktar</button>
         <button class="primary" onclick="showAddCustomerForm()"><i class="ti ti-plus"></i> Yeni Müşteri Ekle</button>
       </div>
 
@@ -1303,6 +1305,7 @@ tr:hover td{background:#F4F9FC}
     <div id="tab-sales" class="hidden">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;flex-wrap:wrap;gap:8px">
         <div class="section-title" style="margin-bottom:0;border:none;padding:0"><i class="ti ti-cash"></i> Satışlar</div>
+        <button onclick="satislariCsvAktar()"><i class="ti ti-file-spreadsheet"></i> Excel'e Aktar</button>
         <button class="primary" onclick="openSaleForm()" title="Yeni satış devam eden takip olarak açılır; tamamlanınca burada görünür"><i class="ti ti-plus"></i> Satış Takibine Ekle</button>
       </div>
       <div class="card" style="padding:0;overflow:hidden">
@@ -6858,6 +6861,31 @@ function sahiplikleriOtomatikEsle(){
   saveTalep(); save(); saveContracts();
   showToast(`${esleşen} kayıt eşleştirildi, ${kalan} kayıt eşleşmedi`,kalan?'blue':'green');
   return {esleşen,kalan};
+}
+// Görünür kayıtları Excel'de açılabilen CSV (noktalı virgül, UTF-8 BOM) olarak indirir.
+function csvIndir(dosyaAdi, basliklar, satirlar){
+  const kacis=v=>{const t=String(v===null||v===undefined?'':v).replace(/"/g,'""'); return /[";\r\n]/.test(t)?`"${t}"`:t;};
+  const icerik='\uFEFF'+[basliklar,...satirlar].map(r=>r.map(kacis).join(';')).join('\r\n');
+  const url=URL.createObjectURL(new Blob([icerik],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a'); a.href=url; a.download=dosyaAdi+'.csv'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function musterileriCsvAktar(){
+  const isAdmin=currentUser.role==='admin';
+  const liste=isAdmin?customers:customers.filter(c=>c.ekleyenId===currentUser.id);
+  csvIndir('musteriler',['Müşteri No','Ad Soyad','Telefon','E-posta','İlgi','Meslek','İl','İlçe','Not'],
+    liste.map(c=>[musteriNoBul(c.ad,c.tel)||'',c.ad,c.tel,c.email,c.ilgi,c.meslek,c.il,c.ilce,c.not]));
+}
+function portfoyleriCsvAktar(){
+  const isAdmin=currentUser.role==='admin';
+  const liste=portfolios.filter(p=>isAdmin||p.ekleyenId===currentUser.id||(p.ortakUid&&p.ortakUid===currentUser.uid));
+  csvIndir('portfoyler',['Başlık','Tür','Durum','Fiyat','Telefon','Konum','İlan Linki','Müşteri','Ortak Emlakçı','Tarih'],
+    liste.map(p=>[p.baslik,p.tur,p.durum,p.fiyat,p.tel,p.konum,p.link,p.musteri,p.ortakEmlakci,p.tarih]));
+}
+function satislariCsvAktar(){
+  const liste=contracts.filter(c=>c.tur==='Satış Sözleşmesi'&&c.sonuc==='Tamamlandı'&&satisGorunur(c));
+  csvIndir('satislar',['Müşteri','Telefon','Mülk / İlan','Satış Bedeli','Komisyon','Kapora','Kredi','Banka','Kredi Durumu','Bitiş Tarihi','Danışman'],
+    liste.map(c=>[c.musteri,c.tel,c.ilan,c.satisFiyat,c.komisyon,c.kaparo,c.kredi,c.banka,c.krediDurum,c.bitisTarih,c.ekleyen]));
 }
 function updateBackupInfo(){
   const el = document.getElementById('lastBackupInfo');
