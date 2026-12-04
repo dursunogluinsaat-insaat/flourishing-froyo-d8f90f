@@ -5991,6 +5991,7 @@ function addTalep(){
 
   const rec={
     id:Date.now(), ad, tel,
+    ekleyenUid:currentUser.uid||'',
     email:document.getElementById('tEmail').value.trim(),
     kategori:kat,
     durum:document.getElementById('tDurum').value,
@@ -7128,10 +7129,13 @@ function renderIslemTablo(){
     if(_cloudSyncBusy) return;
     _cloudSyncBusy=true;
     try{
-      const {collection,getDocs}=await _mods();
+      const {collection,getDocs,query,where}=await _mods();
+      const _admin=!!(currentUser&&currentUser.role==='admin');
+      const _uid=currentUser&&currentUser.uid;
+      const talepSnap=_admin?getDocs(collection(window.fsDb,TALEP_COL)):(_uid?getDocs(query(collection(window.fsDb,TALEP_COL),where('ekleyenUid','==',_uid))):Promise.resolve({docs:[]}));
       const [mc,tc,rc,pc,sc,kc,zc,dc]=await Promise.all([
         getDocs(collection(window.fsDb,MUSTERI_COL)),
-        getDocs(collection(window.fsDb,TALEP_COL)),
+        talepSnap,
         getDocs(collection(window.fsDb,RANDEVU_COL)),
         getDocs(collection(window.fsDb,PORTFOY_COL)),
         getDocs(collection(window.fsDb,SATIS_COL)),
@@ -7146,6 +7150,7 @@ function renderIslemTablo(){
       const cloudS=sc.docs.map(d=>d.data()||{});
       customers=_merge(customers,cloudM);
       talepkayitlari=_merge(talepkayitlari,cloudT);
+      if(!_admin) talepkayitlari=talepkayitlari.filter(t=>t&&_uid&&t.ekleyenUid===_uid);
       appointments=_merge(appointments,cloudR);
       const nonSales=(contracts||[]).filter(c=>c.tur!=='Satış Sözleşmesi');
       const localSales=(contracts||[]).filter(c=>c.tur==='Satış Sözleşmesi');
@@ -7246,7 +7251,12 @@ function renderIslemTablo(){
     const run=portfolioWriteQueue.catch(()=>{}).then(task);portfolioWriteQueue=run;return run;
   };
   window.crmBulutMusterileriKaydet=()=>_upsertAll(MUSTERI_COL,'c',customers);
-  window.crmBulutTalepleriKaydet=()=>_upsertAll(TALEP_COL,'t',talepkayitlari);
+  window.crmBulutTalepleriKaydet=()=>{
+    const _adm=!!(typeof currentUser!=='undefined'&&currentUser&&currentUser.role==='admin');
+    const _uid=typeof currentUser!=='undefined'&&currentUser?currentUser.uid:'';
+    const liste=_adm?talepkayitlari:talepkayitlari.filter(t=>t&&_uid&&t.ekleyenUid===_uid);
+    return _upsertAll(TALEP_COL,'t',liste);
+  };
   window.crmBulutRandevulariKaydet=()=>_upsertAll(RANDEVU_COL,'r',appointments);
   window.crmBulutSatislariKaydet=()=>_upsertAll(SATIS_COL,'s',(contracts||[]).filter(c=>c.tur==='Satış Sözleşmesi'));
   window.crmBulutKiralamalariKaydet=()=>_upsertAll(KIRALAMA_COL,'k',(contracts||[]).filter(c=>c.tur==='Kira Sözleşmesi'));

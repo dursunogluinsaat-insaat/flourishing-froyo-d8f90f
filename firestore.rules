@@ -72,7 +72,13 @@ service cloud.firestore {
     // ---------- CRM verisi: onaylı kullanıcılar ----------
     match /portfoyler/{id}           { allow read, write: if crmApproved(); }
     match /crm_musteriler/{id}       { allow read, write: if crmApproved(); }
-    match /crm_talepler/{id}         { allow read, write: if crmApproved(); }
+    match /crm_talepler/{id} {
+      allow read: if crmAdmin() || (crmApproved() && resource.data.ekleyenUid == request.auth.uid);
+      allow create: if crmAdmin() || (crmApproved() && request.resource.data.ekleyenUid == request.auth.uid);
+      allow update: if crmAdmin() || (crmApproved() && resource.data.ekleyenUid == request.auth.uid
+                      && request.resource.data.ekleyenUid == request.auth.uid);
+      allow delete: if crmAdmin();
+    }
     match /crm_randevular/{id}       { allow read, write: if crmApproved(); }
     match /crm_satislar/{id}         { allow read, write: if crmApproved(); }
     match /crm_kiralamalar/{id}      { allow read, write: if crmApproved(); }
