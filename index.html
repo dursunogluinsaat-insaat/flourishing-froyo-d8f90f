@@ -1057,6 +1057,7 @@ tr:hover td{background:#F4F9FC}
                 <option>Esnaf / Tüccar</option>
                 <option>Memur</option>
                 <option>Emekli</option>
+                <option>Emlakçı</option>
                 <option>Serbest Meslek</option>
                 <option>Diğer</option>
               </select>
@@ -1149,6 +1150,7 @@ tr:hover td{background:#F4F9FC}
                 <option>Esnaf / Tüccar</option>
                 <option>Memur</option>
                 <option>Emekli</option>
+                <option>Emlakçı</option>
                 <option>Serbest Meslek</option>
                 <option>Diğer</option>
               </select>
@@ -3836,7 +3838,7 @@ function editCustomer(id){
   kimlikAlanlariYaz('ec',c);
   tapuBlokGuncelle('ec',false);
   const meslekSel=document.getElementById('ecMeslek');
-  const standardMeslekler=['Avukat','Bankacı','Doktor','Mühendis','Mimar','Muhasebeci / Mali Müşavir','Öğretmen / Akademisyen','Esnaf / Tüccar','Memur','Emekli','Serbest Meslek'];
+  const standardMeslekler=['Avukat','Bankacı','Doktor','Mühendis','Mimar','Muhasebeci / Mali Müşavir','Öğretmen / Akademisyen','Esnaf / Tüccar','Memur','Emekli','Emlakçı','Serbest Meslek'];
   if(c.meslek&&!standardMeslekler.includes(c.meslek)){
     meslekSel.value='Diğer';
     document.getElementById('ecMeslekDiger').value=c.meslek;
