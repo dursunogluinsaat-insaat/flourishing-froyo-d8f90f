@@ -48,6 +48,21 @@ tr:hover td{background:#F4F9FC}
 .tab{padding:8px 16px;font-size:14px;cursor:pointer;border:none;background:none;color:#888;border-bottom:3px solid transparent;margin-bottom:-2px}
 /* Küçük ekranlar: formlar tek sütun, sekmeler sarılır, tablolar yatay kaydırılır */
 @media(max-width:720px){.grid2,.grid3{grid-template-columns:1fr}.tab{padding:6px 10px;font-size:13px}.card{padding:14px}.stat-val{font-size:20px}}
+/* Mobil: üst bar kompakt, sekmeler yatay kayar, form alanları iOS'ta yakınlaşmaz, tablolar okunur */
+@media(max-width:720px){
+  .topbar{flex-wrap:wrap;padding:10px 12px;gap:8px}
+  .topbar-brand span{font-size:15px}
+  .topbar-user-info{display:none}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:4px}
+  .tab{white-space:nowrap;flex-shrink:0}
+  input,select,textarea{font-size:16px !important;max-width:100% !important}
+  .card input[style*="max-width"],.card select[style*="max-width"]{width:100%;max-width:none !important}
+  .modal-box{padding:1.1rem;max-height:92vh}
+  .modal-title{font-size:15px}
+  table{font-size:12px}
+  th,td{padding:6px 8px !important}
+  .section-title{font-size:15px}
+}
 .tab.active{color:#1A5276;border-bottom-color:#1A5276;font-weight:600}
 .stat-card{background:linear-gradient(135deg,#EBF5FB,#D4E6F1);border:1px solid #AED6F1;border-radius:10px;padding:1rem;text-align:center}
 .stat-label{font-size:12px;color:#5D6D7E;margin-bottom:4px;font-weight:500}
