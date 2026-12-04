@@ -155,6 +155,45 @@ service cloud.firestore {
         && d.iletisimIstegi == true
         && d.olusturuldu == request.time;
     }
+    // Banka kredi başvuruları (banka-basvuru.html). Herkes yalnızca rızalı kayıt ekleyebilir.
+    function bankValid() {
+      let d = request.resource.data;
+      let keys = [
+        'ad', 'tc', 'tel', 'email', 'adres', 'satisBedeli', 'pesinat',
+        'krediTutari', 'vade', 'kefilAd', 'kefilTc', 'kefilTel',
+        'rizaMusteri', 'rizaKefil', 'rizaVersiyon', 'notlar',
+        'islem', 'kaynak', 'olusturuldu'
+      ];
+      return d.keys().hasAll(keys)
+        && d.keys().hasOnly(keys)
+        && webText(d.ad, 120)
+        && d.ad.size() >= 2
+        && d.tc is string && d.tc.matches('^[0-9]{11}$')
+        && webText(d.tel, 20)
+        && d.tel.matches('^(0|90|[+]90)?[1-9][0-9]{9}$')
+        && webText(d.email, 150)
+        && webText(d.adres, 250)
+        && (d.satisBedeli == null || d.satisBedeli is number)
+        && (d.pesinat == null || d.pesinat is number)
+        && (d.krediTutari == null || d.krediTutari is number)
+        && (d.vade == null || d.vade is number)
+        && webText(d.kefilAd, 120)
+        && (d.kefilTc == '' || (d.kefilTc is string && d.kefilTc.matches('^[0-9]{11}$')))
+        && webText(d.kefilTel, 20)
+        && (d.kefilAd.size() == 0 || d.rizaKefil == true)
+        && d.rizaMusteri == true
+        && d.rizaVersiyon == 'banka-basvuru-v1'
+        && webText(d.notlar, 500)
+        && d.islem == 'Yeni'
+        && d.kaynak == 'Web sitesi'
+        && d.olusturuldu == request.time;
+    }
+    match /crm_banka_basvurulari/{id} {
+      allow create: if bankValid();
+      allow read: if crmAdmin();
+      allow update: if false;
+      allow delete: if crmAdmin();
+    }
     match /crm_web_talepler/{id} {
       allow create: if webValid();
       allow read: if crmAdmin();

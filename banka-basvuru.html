@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kredi başvuru bilgileri | Dursunoğlu Yapı</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;padding:20px;background:#f0f5fa;font:16px system-ui,-apple-system,sans-serif;color:#16364e}
+  main{max-width:720px;margin:auto;background:#fff;padding:24px;border-radius:14px}
+  h1{font-size:24px;margin:6px 0 10px}
+  h2{font-size:18px;margin:22px 0 8px;padding-top:12px;border-top:1px solid #dde5ec}
+  p,li{line-height:1.6;color:#41586b;font-size:15px}
+  label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px}
+  input,select{width:100%;padding:11px;border:1.5px solid #b8c0c8;border-radius:8px;font:inherit;background:#fff}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .check{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px;margin:12px 0;line-height:1.5}
+  .check input{width:auto;margin-top:4px}
+  .aydinlatma{background:#f7fafc;border:1px solid #dde5ec;border-radius:8px;padding:12px;font-size:13px;line-height:1.55;max-height:220px;overflow:auto}
+  button{margin-top:16px;padding:14px 22px;background:#1a5276;color:#fff;border:0;border-radius:8px;font:600 16px system-ui;cursor:pointer;width:100%}
+  button:disabled{opacity:.5}
+  #durum{margin-top:12px;font-size:15px;white-space:pre-wrap}
+  .hint{font-size:13px;color:#6b7f8f;margin:4px 0 0}
+  .trap{position:absolute;left:-9999px}
+  @media(max-width:560px){.grid{grid-template-columns:1fr}main{padding:18px}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Kredi başvuru bilgileri</h1>
+  <p>Satış sözleşmesi yaptığınız Dursunoğlu Yapı ile kredi başvurunuz için gerekli bilgileri aşağıda paylaşabilirsiniz. Bilgileriniz yalnızca kredi başvurusu amacıyla kullanılacaktır.</p>
+
+  <form id="bankaForm" novalidate>
+    <h2>1. Müşteri bilgileri</h2>
+    <div class="grid">
+      <div><label>Ad soyad *<input name="ad" required maxlength="120"></label></div>
+      <div><label>T.C. kimlik no *<input name="tc" required inputmode="numeric" maxlength="11" pattern="[0-9]{11}"></label></div>
+      <div><label>Telefon *<input name="tel" type="tel" required maxlength="20" placeholder="05xx xxx xx xx"></label></div>
+      <div><label>E-posta<input name="email" type="email" maxlength="150"></label></div>
+    </div>
+    <label>Adres<input name="adres" maxlength="250"></label>
+
+    <h2>2. Kredi bilgileri</h2>
+    <div class="grid">
+      <div><label>Satış bedeli (TL) *<input name="satisBedeli" type="number" min="0" step="1" required></label></div>
+      <div><label>Peşinat (TL)<input name="pesinat" type="number" min="0" step="1"></label></div>
+      <div><label>İstenen kredi tutarı (TL)<input name="krediTutari" type="number" min="0" step="1"></label>
+        <p class="hint">Boş bırakırsanız satış bedelinden peşinat düşülerek hesaplanır.</p></div>
+      <div><label>Kredi vadesi (ay)<select name="vade">
+        <option value="">Seçiniz</option>
+        <option>12</option><option>24</option><option>36</option><option>48</option><option>60</option><option>84</option><option>120</option>
+      </select></label></div>
+    </div>
+
+    <h2>3. Kefil bilgileri <span style="font-weight:400;font-size:14px">(varsa)</span></h2>
+    <div class="grid">
+      <div><label>Kefil ad soyad<input name="kefilAd" maxlength="120"></label></div>
+      <div><label>Kefil T.C. kimlik no<input name="kefilTc" inputmode="numeric" maxlength="11"></label></div>
+      <div><label>Kefil telefon<input name="kefilTel" type="tel" maxlength="20"></label></div>
+    </div>
+    <label>Not<input name="notlar" maxlength="500"></label>
+
+    <h2>4. Açık rıza ve aydınlatma</h2>
+    <div class="aydinlatma">
+      <p><b>Aydınlatma:</b> Dursunoğlu Yapı olarak; ad soyad, T.C. kimlik numarası, iletişim, adres ve kredi bilgilerinizi 6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında, satış sözleşmesi ve kredi başvurusunun yürütülmesi amacıyla işleyeceğiz. Bu bilgiler, sizin açık rızanız doğrultusunda, seçtiğiniz bankaya kredi başvurusu için iletilecektir.</p>
+      <p>Kişisel verilerinizin işlenmesine ve bankaya aktarılmasına ilişkin haklarınızı (bilgi talep etme, düzeltme, silme ve itiraz) <b>Dursunoğlu Yapı</b> iletişim kanallarından kullanabilirsiniz. Ayrıntılı bilgi için Gizlilik ve KVKK metnimizi inceleyebilirsiniz.</p>
+    </div>
+    <label class="check"><input type="checkbox" name="rizaMusteri" required>
+      <span>Kişisel verilerimin (ad soyad, T.C. kimlik no, iletişim, adres ve kredi bilgilerinin) kredi başvurusu kapsamında seçtiğim bankaya iletilmesine <b>açık rıza</b> veriyorum.</span></label>
+    <div id="kefilRiza" hidden>
+      <label class="check"><input type="checkbox" name="rizaKefil">
+        <span>Kefil olarak bilgilerimin (ad soyad, T.C. kimlik no, telefon) kredi başvurusu kapsamında bankaya iletilmesine ve bu başvurudaki kefil sorumluluğunun değerlendirilmesine <b>açık rıza</b> veriyorum.</span></label>
+    </div>
+
+    <div class="trap" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <button id="gonder" type="submit">Bilgileri gönder</button>
+    <p id="durum" role="status" aria-live="polite"></p>
+  </form>
+</main>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js';
+import {getFirestore,doc,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+
+// CRM ile aynı Firebase projesi; yalnızca yayınlanabilir web yapılandırması kullanılır
+const config = {
+  apiKey: "AIzaSyBL_tANuBKM4mcnVzPfJXNF1M6k92OLi0U",
+  authDomain: "dursunoglu-emlak-crm.firebaseapp.com",
+  projectId: "dursunoglu-emlak-crm",
+  storageBucket: "dursunoglu-emlak-crm.firebasestorage.app",
+  messagingSenderId: "506593684457",
+  appId: "1:506593684457:web:e958dae8e7250a911af978",
+  measurementId: "G-YNQQC9SR3W"
+};
+const db = getFirestore(initializeApp(config));
+const form = document.getElementById("bankaForm");
+const durum = document.getElementById("durum");
+const gonder = document.getElementById("gonder");
+const kefilRiza = document.getElementById("kefilRiza");
+const kefilAd = form.querySelector('[name="kefilAd"]');
+const kefilRizaKutu = form.querySelector('[name="rizaKefil"]');
+let busy = false;
+
+// Kefil bilgisi girildiğinde kefilin ayrı rızası istenir
+function kefilKontrol() {
+  const girildi = kefilAd.value.trim() !== "";
+  kefilRiza.hidden = !girildi;
+  kefilRizaKutu.required = girildi;
+}
+kefilAd.addEventListener("input", kefilKontrol);
+
+const str = (v) => String(v ?? "").trim();
+const num = (v) => (str(v) === "" ? null : Number(v));
+const telOk = (t) => /^(?:\+90|90|0)?[1-9][0-9]{9}$/.test(t);
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (busy || !form.reportValidity()) return;
+  const f = new FormData(form);
+  if (f.get("website")) return; // tuzak alanı dolduysa botur
+
+  const tc = str(f.get("tc"));
+  if (!/^[0-9]{11}$/.test(tc)) { durum.textContent = "T.C. kimlik numaranız 11 haneli olmalıdır."; return; }
+  const tel = str(f.get("tel")).replace(/[^0-9+]/g, "");
+  if (!telOk(tel)) { durum.textContent = "Geçerli bir telefon numarası yazın."; return; }
+  const kefilTc = str(f.get("kefilTc"));
+  if (kefilTc && !/^[0-9]{11}$/.test(kefilTc)) { durum.textContent = "Kefil T.C. kimlik numarası 11 haneli olmalıdır."; return; }
+  const kefilTel = str(f.get("kefilTel")).replace(/[^0-9+]/g, "");
+  if (kefilTel && !telOk(kefilTel)) { durum.textContent = "Kefil telefon numarası geçerli değil."; return; }
+  if (!f.get("rizaMusteri")) { durum.textContent = "Devam etmek için açık rıza onayını işaretleyin."; return; }
+  if (str(f.get("kefilAd")) && !f.get("rizaKefil")) {
+    durum.textContent = "Kefil bilgisi girdiyseniz kefilin açık rızası gerekir."; return;
+  }
+
+  const satis = num(f.get("satisBedeli"));
+  const pesinat = num(f.get("pesinat"));
+  const kredi = num(f.get("krediTutari")) ?? (satis != null ? Math.max(0, satis - (pesinat || 0)) : null);
+
+  // Firestore kurallarındaki alan listesiyle birebir aynı alanlar
+  const veri = {
+    ad: str(f.get("ad")),
+    tc,
+    tel,
+    email: str(f.get("email")),
+    adres: str(f.get("adres")),
+    satisBedeli: satis,
+    pesinat,
+    krediTutari: kredi,
+    vade: num(f.get("vade")),
+    kefilAd: str(f.get("kefilAd")),
+    kefilTc,
+    kefilTel,
+    rizaMusteri: true,
+    rizaKefil: !!f.get("rizaKefil"),
+    rizaVersiyon: "banka-basvuru-v1",
+    notlar: str(f.get("notlar")),
+    islem: "Yeni",
+    kaynak: "Web sitesi",
+    olusturuldu: serverTimestamp()
+  };
+
+  busy = true;
+  gonder.disabled = true;
+  durum.textContent = "Gönderiliyor...";
+  try {
+    const belgeId = crypto.randomUUID();
+    await setDoc(doc(db, "crm_banka_basvurulari", belgeId), veri);
+    form.reset();
+    kefilKontrol();
+    durum.textContent = "Bilgileriniz alındı. Ekibimiz sizinle iletişime geçecek.";
+  } catch (err) {
+    console.error(err);
+    durum.textContent = "Bilgiler gönderilemedi. Lütfen tekrar deneyin ya da bizi arayın.";
+  } finally {
+    busy = false;
+    gonder.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
