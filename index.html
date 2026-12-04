@@ -5003,10 +5003,17 @@ function contractDosyaAc(ev,id){
   document.body.appendChild(ov);
 }
 
+// Satış: yönetici her satışı; üye kendi girdiği, sahibi olduğu veya ortağı olduğu portföyün satışını görür.
+function satisGorunur(c){
+  if(!currentUser||!c) return false;
+  if(currentUser.role==='admin') return true;
+  if(String(c.ekleyenId)===String(currentUser.id)) return true;
+  return !!currentUser.uid && (c.portfoyUid===currentUser.uid || c.ortakUid===currentUser.uid);
+}
 function renderSales(){
   const fSonuc = document.getElementById('salesFilter').value;
   const isAdmin = currentUser.role==='admin';
-  let list = isAdmin ? contracts : contracts.filter(c=>c.ekleyenId===currentUser.id);
+  let list = isAdmin ? contracts : contracts.filter(satisGorunur);
   list = list.filter(c=>c.tur==='Satış Sözleşmesi');
   if(fSonuc) list = list.filter(c=>c.sonuc===fSonuc);
   const tb = document.getElementById('salesTable');
@@ -6207,7 +6214,7 @@ function renderBusiness(){
  const sel=document.getElementById('bizProject'),old=sel.value;sel.replaceChildren(new Option('Tüm Projeler / Portföyler',''));projects.forEach(x=>sel.add(new Option(x,x)));sel.value=old;
  bizOptions('bizCustomer',customers.filter(bizOwn),c=>c.ad,'— Müşteri seçin —');
  bizOptions('bizPortfolio',portfolios.filter(bizOwn),p=>p.baslik,'— Portföy seçin —');
- bizOptions('bizContract',contracts.filter(bizOwn).filter(c=>['Satış Sözleşmesi','Kira Sözleşmesi'].includes(c.tur)),c=>c.tur+' · '+c.musteri+' · '+(c.sozlesmeNo||c.id),'— İşlem seçin —');
+ bizOptions('bizContract',contracts.filter(c=>bizOwn(c)||satisGorunur(c)).filter(c=>['Satış Sözleşmesi','Kira Sözleşmesi'].includes(c.tur)),c=>c.tur+' · '+c.musteri+' · '+(c.sozlesmeNo||c.id),'— İşlem seçin —');
  document.getElementById('bizConsultant').innerHTML=consultantOptions('');
  document.getElementById('bizCommissionBox').classList.toggle('hidden',currentUser.role!=='admin');
  refreshProjectPlanSelector();renderBusinessUnits();renderBizCustomer();renderBizReminders();loadBizCommission();
@@ -6227,7 +6234,7 @@ function bizCommissionAmounts(d){const gross=Number(d.gross)||0,rate=Number(d.ra
 function bizCommissionInput(){return {portfolioId:bizVal('bizPortfolio'),gross:Number(bizVal('bizGross'))||0,partnerName:bizVal('bizPartner').trim(),rate:Number(bizVal('bizRate'))||0,consultantId:bizVal('bizConsultant'),bonusType:bizVal('bizBonusType'),bonus:Number(bizVal('bizBonus'))||0,base:bizVal('bizBase')};}
 function previewBizCommission(){const d=bizCommissionInput(),a=bizCommissionAmounts(d);document.getElementById('bizCalc').textContent='Emlakçı payı: '+bizMoney(a.partner)+' · Danışman hak edişi: '+bizMoney(a.earned)+' · Ofise kalan: '+bizMoney(a.office);}
 function bizImportPartner(){const p=portfolios.find(p=>String(p.id)===bizVal('bizPortfolio')&&bizOwn(p));if(p){document.getElementById('bizPartner').value=p.ortakEmlakci||'';document.getElementById('bizRate').value=p.ortakPay||0;if(p.danismanId)document.getElementById('bizConsultant').value=p.danismanId;}previewBizCommission();}
-function loadBizCommission(){const c=contracts.find(c=>String(c.id)===bizVal('bizContract')&&bizOwn(c)),d=c?.paylasim||{};Object.entries({bizPortfolio:d.portfolioId,bizGross:d.gross,bizPartner:d.partnerName,bizRate:d.rate,bizConsultant:d.consultantId,bizBonusType:d.bonusType||'percent',bizBonus:d.bonus,bizBase:d.base||'net'}).forEach(([id,v])=>document.getElementById(id).value=v??'');previewBizCommission();renderBizTotals();}
+function loadBizCommission(){const c=contracts.find(c=>String(c.id)===bizVal('bizContract')&&(bizOwn(c)||satisGorunur(c))),d=c?.paylasim||{};Object.entries({bizPortfolio:d.portfolioId,bizGross:d.gross,bizPartner:d.partnerName,bizRate:d.rate,bizConsultant:d.consultantId,bizBonusType:d.bonusType||'percent',bizBonus:d.bonus,bizBase:d.base||'net'}).forEach(([id,v])=>document.getElementById(id).value=v??'');previewBizCommission();renderBizTotals();}
 function saveBizCommission(){if(currentUser?.role!=='admin')return;const c=contracts.find(c=>String(c.id)===bizVal('bizContract'));if(!c){showToast('İşlem seçin','red');return;}const d=bizCommissionInput(),a=bizCommissionAmounts(d);if(d.gross<0||d.rate<0||d.rate>100||d.bonus<0||(d.bonusType==='percent'&&d.bonus>100)||a.office<0){showToast('Oranları kontrol edin; paylar komisyonu aşamaz','red');return;}if(d.bonus>0&&!d.consultantId){showToast('Prim için danışman seçin','red');return;}c.paylasim={...d,...a,consultantName:consultants.find(x=>consultantKey(x)===d.consultantId)?consultantName(consultants.find(x=>consultantKey(x)===d.consultantId)):'',updatedAt:new Date().toISOString()};saveContracts();renderBizTotals();showToast('Paylaşım ve hak ediş kaydedildi','green');}
 function renderBizTotals(){if(currentUser?.role!=='admin')return;const grouped={};contracts.filter(c=>c.paylasim).forEach(c=>{const d=c.paylasim,k=d.consultantId;if(!k)return;const a=bizCommissionAmounts(d);if(!grouped[k])grouped[k]={name:d.consultantName||k,total:0};grouped[k].total+=a.earned;});document.getElementById('bizTotals').innerHTML='<b>Danışman Toplam Hak Edişleri</b>'+Object.values(grouped).map(g=>'<p>'+esc(g.name)+': '+esc(bizMoney(g.total))+'</p>').join('');}
 
@@ -7148,12 +7155,14 @@ function renderIslemTablo(){
       const talepSnap=_admin?getDocs(collection(window.fsDb,TALEP_COL)):(_uid?getDocs(query(collection(window.fsDb,TALEP_COL),where('ekleyenUid','==',_uid))):Promise.resolve({docs:[]}));
       const _pcol=collection(window.fsDb,PORTFOY_COL);
       const portSnap=_admin?getDocs(_pcol):(_uid?Promise.all([getDocs(query(_pcol,where('ekleyenUid','==',_uid))),getDocs(query(_pcol,where('ortakUid','==',_uid)))]).then(([a,b])=>{const seen=new Set();const docs=[];[...a.docs,...b.docs].forEach(d=>{if(!seen.has(d.id)){seen.add(d.id);docs.push(d);}});return {docs};}):Promise.resolve({docs:[]}));
+      const _scol=collection(window.fsDb,SATIS_COL);
+      const satSnap=_admin?getDocs(_scol):(_uid?Promise.all(['ekleyenUid','portfoyUid','ortakUid'].map(f=>getDocs(query(_scol,where(f,'==',_uid))))).then(snaps=>{const seen=new Set();const docs=[];snaps.forEach(sn=>sn.docs.forEach(d=>{if(!seen.has(d.id)){seen.add(d.id);docs.push(d);}}));return {docs};}):Promise.resolve({docs:[]}));
       const [mc,tc,rc,pc,sc,kc,zc,dc]=await Promise.all([
         getDocs(collection(window.fsDb,MUSTERI_COL)),
         talepSnap,
         getDocs(collection(window.fsDb,RANDEVU_COL)),
         portSnap,
-        getDocs(collection(window.fsDb,SATIS_COL)),
+        satSnap,
         getDocs(collection(window.fsDb,KIRALAMA_COL)),
         getDocs(collection(window.fsDb,SOZLESME_COL)),
         getDocs(collection(window.fsDb,DANISMAN_COL))
@@ -7274,7 +7283,19 @@ function renderIslemTablo(){
     return _upsertAll(TALEP_COL,'t',liste);
   };
   window.crmBulutRandevulariKaydet=()=>_upsertAll(RANDEVU_COL,'r',appointments);
-  window.crmBulutSatislariKaydet=()=>_upsertAll(SATIS_COL,'s',(contracts||[]).filter(c=>c.tur==='Satış Sözleşmesi'));
+  window.crmBulutSatislariKaydet=()=>{
+    const _adm=!!(typeof currentUser!=='undefined'&&currentUser&&currentUser.role==='admin');
+    const _uid=typeof currentUser!=='undefined'&&currentUser?currentUser.uid:'';
+    (contracts||[]).forEach(c=>{
+      if(!c||c.tur!=='Satış Sözleşmesi') return;
+      if(!c.ekleyenUid && _uid && typeof currentUser!=='undefined' && String(c.ekleyenId)===String(currentUser.id)) c.ekleyenUid=_uid;
+      const pid=c.paylasim&&c.paylasim.portfolioId;
+      const p=pid?(portfolios||[]).find(x=>String(x.id)===String(pid)):null;
+      if(p){ c.portfoyUid=p.ekleyenUid||''; c.ortakUid=p.ortakUid||''; }
+    });
+    const liste=(contracts||[]).filter(c=>c&&c.tur==='Satış Sözleşmesi'&&(_adm||(_uid&&c.ekleyenUid===_uid)));
+    return _upsertAll(SATIS_COL,'s',liste);
+  };
   window.crmBulutKiralamalariKaydet=()=>_upsertAll(KIRALAMA_COL,'k',(contracts||[]).filter(c=>c.tur==='Kira Sözleşmesi'));
   // Danışmanlarda bulut tek kaynaktır. Eski bir cihazın localStorage listesi,
   // bulutta silinmiş danışmanları tekrar silindi=false yaparak canlandıramaz.
