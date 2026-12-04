@@ -3528,7 +3528,7 @@ async function addPortfolio(){
   const fiyat=document.getElementById('pFiyat').value;
   if(!baslik||!tur||!durum||!fiyat){showToast('Zorunlu alanları doldurun','red');return;}
   const newP={
-    id:Date.now(),baslik,tur,durum,fiyat:fiyat.replace(/[^\d]/g,''),
+    id:Date.now(),baslik,ekleyenUid:currentUser.uid||'',tur,durum,fiyat:fiyat.replace(/[^\d]/g,''),
     tel:document.getElementById('pTelefon').value,
     konum:document.getElementById('pKonum').value.trim(),
     link:document.getElementById('pLink').value.trim(),
@@ -3575,7 +3575,7 @@ function renderPortfolio(){
 
   let list=portfolios;
   // Admin tümünü görür, diğerleri sadece kendi eklediklerini
-  if(!isAdmin){list=list.filter(p=>p.ekleyenId===currentUser.id);}
+  if(!isAdmin){list=list.filter(p=>p.ekleyenId===currentUser.id||(p.ortakUid&&p.ortakUid===currentUser.uid));}
 
   const filtered=list.filter(p=>
     (p.baslik+p.konum+p.tur).toLowerCase().includes(q)&&
@@ -3619,7 +3619,7 @@ function editPortfolio(id){
   editingPortfolioId=id;
   loadBusinessPortfolioFields(p);
   doldurPortfoyDanisman('ep',p.danismanId,p.danisman);
-  doldurOrtakEmlakci('ep',p.ortakEmlakci||'');
+  doldurOrtakEmlakci('ep',p.ortakUid||'',p.ortakEmlakci||'');
   if(p.ortakTel) document.getElementById('epOrtakTel').value=p.ortakTel;
   document.getElementById('epBaslik').value=p.baslik||'';
   document.getElementById('epTur').value=p.tur||'';
@@ -3656,6 +3656,7 @@ function savePortfolioEdit(){
   p.aciklama=document.getElementById('epAciklama').value.trim();
   p.musteri=document.getElementById('epMusteri').value.trim();
   Object.assign(p,portfoyDanismanBilgisi('ep'),businessPortfolioFields('ep'));
+  if(!p.ekleyenUid&&String(p.ekleyenId)===String(currentUser.id)) p.ekleyenUid=currentUser.uid||'';
   save();
   cancelPortfolioEdit();
   renderPortfolio();
@@ -6168,24 +6169,36 @@ function saveProjectUnit(){const p=portfolios.find(p=>String(p.id)===String(edit
 const BIZ_STATUS=['Satışta','Opsiyonlu','Kaporası Alındı','Satıldı','Kiralandı','Pasif'];
 function bizOwn(x){return !!currentUser&&(currentUser.role==='admin'||String(x.ekleyenId)===String(currentUser.id));}
 function bizVal(id){return document.getElementById(id).value;}
-function businessPortfolioFields(prefix){return {proje:bizVal(prefix+'Proje').trim(),blok:bizVal(prefix+'Blok').trim(),kat:bizVal(prefix+'Kat').trim(),daireNo:bizVal(prefix+'Daire').trim(),satisDurum:bizVal(prefix+'SatisDurum')||'Satışta',sonTeyit:bizVal(prefix+'Teyit'),ortakEmlakci:bizVal(prefix+'Ortak').trim(),ortakTel:bizVal(prefix+'OrtakTel').trim(),ortakPay:Math.min(100,Math.max(0,Number(bizVal(prefix+'Pay'))||0))};}
+function businessPortfolioFields(prefix){return {proje:bizVal(prefix+'Proje').trim(),blok:bizVal(prefix+'Blok').trim(),kat:bizVal(prefix+'Kat').trim(),daireNo:bizVal(prefix+'Daire').trim(),satisDurum:bizVal(prefix+'SatisDurum')||'Satışta',sonTeyit:bizVal(prefix+'Teyit'),...ortakSecimi(prefix),ortakTel:bizVal(prefix+'OrtakTel').trim(),ortakPay:Math.min(100,Math.max(0,Number(bizVal(prefix+'Pay'))||0))};}
 function loadBusinessPortfolioFields(p){Object.entries({Proje:p.proje,Blok:p.blok,Kat:p.kat,Daire:p.daireNo,SatisDurum:p.satisDurum||'Satışta',Teyit:p.sonTeyit,OrtakTel:p.ortakTel,Pay:p.ortakPay}).forEach(([k,v])=>document.getElementById('ep'+k).value=v??'');}
 // Ortak emlakçı seçeneği, danışman listesinden doldurulur (bkz. doldurOrtakEmlakci).
-function doldurOrtakEmlakci(prefix,secilenAd){
+function doldurOrtakEmlakci(prefix,secilenUid,secilenAd){
   const sel=document.getElementById(prefix+'Ortak'); if(!sel) return;
-  const cur=secilenAd!==undefined?String(secilenAd||''):sel.value;
-  sel.innerHTML='<option value="">— Seçin —</option>'+consultants.map(c=>{const n=consultantName(c);return `<option value="${esc(n)}">${esc(n)}</option>`;}).join('');
-  if(cur && !consultants.some(c=>consultantName(c)===cur)) sel.add(new Option(cur,cur));
-  sel.value=cur;
+  const benim=currentUser&&currentUser.uid;
+  const uyeler=(members||[]).filter(m=>m&&m.uid&&m.uid!==benim);
+  const adi=m=>((m.ad||'')+' '+(m.soyad||'')).trim();
+  sel.innerHTML='<option value="">— Seçin —</option>'+uyeler.map(m=>`<option value="${esc(m.uid)}">${esc(adi(m))}</option>`).join('');
+  let cur=secilenUid||'';
+  if(!cur && secilenAd){ const m=uyeler.find(m=>adi(m)===secilenAd); if(m) cur=m.uid; }
+  // Eski kayıtta yalnızca ad varsa, ad korunur ama hesap bağlı değildir.
+  if(!cur && secilenAd && !uyeler.some(m=>adi(m)===secilenAd)) sel.add(new Option(secilenAd,''));
+  if(!cur && secilenAd){ sel.value=''; sel.selectedIndex=sel.options.length-1; }
+  else sel.value=cur;
   ortakEmlakciSecildi(prefix);
 }
 function ortakEmlakciSecildi(prefix){
-  const name=document.getElementById(prefix+'Ortak').value;
+  const uid=document.getElementById(prefix+'Ortak').value;
   const telEl=document.getElementById(prefix+'OrtakTel');
   if(!telEl) return;
-  const c=consultants.find(x=>consultantName(x)===name);
-  if(c) telEl.value=c.tel||'';
-  else if(!name) telEl.value='';
+  const m=(members||[]).find(x=>x.uid===uid);
+  if(m) telEl.value=m.tel||'';
+  else if(!uid) telEl.value='';
+}
+function ortakSecimi(prefix){
+  const s=document.getElementById(prefix+'Ortak');
+  if(!s||!s.selectedIndex) return {ortakUid:'',ortakEmlakci:''};
+  const o=s.options[s.selectedIndex];
+  return {ortakUid:o.value||'',ortakEmlakci:o.text||''};
 }
 function bizOptions(id,list,label,empty){const sel=document.getElementById(id),old=sel.value;sel.replaceChildren(new Option(empty,''));list.forEach(x=>sel.add(new Option(label(x),String(x.id))));sel.value=old;}
 function bizToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -7133,11 +7146,13 @@ function renderIslemTablo(){
       const _admin=!!(currentUser&&currentUser.role==='admin');
       const _uid=currentUser&&currentUser.uid;
       const talepSnap=_admin?getDocs(collection(window.fsDb,TALEP_COL)):(_uid?getDocs(query(collection(window.fsDb,TALEP_COL),where('ekleyenUid','==',_uid))):Promise.resolve({docs:[]}));
+      const _pcol=collection(window.fsDb,PORTFOY_COL);
+      const portSnap=_admin?getDocs(_pcol):(_uid?Promise.all([getDocs(query(_pcol,where('ekleyenUid','==',_uid))),getDocs(query(_pcol,where('ortakUid','==',_uid)))]).then(([a,b])=>{const seen=new Set();const docs=[];[...a.docs,...b.docs].forEach(d=>{if(!seen.has(d.id)){seen.add(d.id);docs.push(d);}});return {docs};}):Promise.resolve({docs:[]}));
       const [mc,tc,rc,pc,sc,kc,zc,dc]=await Promise.all([
         getDocs(collection(window.fsDb,MUSTERI_COL)),
         talepSnap,
         getDocs(collection(window.fsDb,RANDEVU_COL)),
-        getDocs(collection(window.fsDb,PORTFOY_COL)),
+        portSnap,
         getDocs(collection(window.fsDb,SATIS_COL)),
         getDocs(collection(window.fsDb,KIRALAMA_COL)),
         getDocs(collection(window.fsDb,SOZLESME_COL)),
@@ -7235,7 +7250,8 @@ function renderIslemTablo(){
   let portfolioWriteQueue=Promise.resolve();
   const portfolioFingerprints=new Map((portfolios||[]).map(p=>[String(p.id),JSON.stringify(p)]));
   window.crmBulutPortfoyleriKaydet=function(migrate=false){
-    const pending=(portfolios||[]).filter(p=>bizOwn(p)&&!p.silindi&&(migrate?!p.firebaseId:portfolioFingerprints.get(String(p.id))!==JSON.stringify(p))).map(p=>({original:p,data:_plain(p),fingerprint:JSON.stringify(p)}));
+    const _pAdm=!!(currentUser&&currentUser.role==='admin');const _pUid=currentUser&&currentUser.uid;
+    const pending=(portfolios||[]).filter(p=>bizOwn(p)&&(_pAdm||(_pUid&&p.ekleyenUid===_pUid))&&!p.silindi&&(migrate?!p.firebaseId:portfolioFingerprints.get(String(p.id))!==JSON.stringify(p))).map(p=>({original:p,data:_plain(p),fingerprint:JSON.stringify(p)}));
     const task=async()=>{
       const {doc,getDoc,setDoc,serverTimestamp}=await _mods();
       for(const entry of pending){
