@@ -4907,9 +4907,14 @@ function editContractFromTracking(id){
   if(oldEf) oldEf.classList.add('hidden');
   ef.scrollIntoView({behavior:'smooth',block:'start'});
 }
-function deleteContractFromTracking(id){
+async function deleteContractFromTracking(id){
   if(!canEditContract(contracts.find(x=>String(x.id)===String(id)))){showToast('Bu kaydı silme yetkiniz yok','red');return;}
   if(!confirm('Bu müşteri takip kaydını silmek istediğinizden emin misiniz?')) return;
+  const item=contracts.find(c=>String(c.id)===String(id));
+  if(item&&(item.tur==='Satış Sözleşmesi'||item.tur==='Kira Sözleşmesi')&&typeof window.crmTakipSatisSil==='function'){
+    try{ await window.crmTakipSatisSil(item); }
+    catch(e){ showToast('Buluta ulaşılamadı; silme iptal edildi.','red'); return; }
+  }
   contracts=contracts.filter(c=>String(c.id)!==String(id));
   saveContracts(); renderCTracking(); renderContracts(); updateHomeWidgets();
   showToast('Müşteri takip kaydı silindi');
@@ -7275,6 +7280,8 @@ function renderIslemTablo(){
     },{merge:true});
   }
   window.crmSoftDeleteRecord=_softDelete;
+  // Müşteri takip silmesi de buluttaki kaydı silindi olarak işaretler; yoksa bulut yüklemesi kaydı geri getirir.
+  window.crmTakipSatisSil=(item)=>{const isRental=item&&item.tur==='Kira Sözleşmesi';return _softDelete(isRental?KIRALAMA_COL:SATIS_COL,isRental?'k':'s',item);};
   function _merge(local,cloud){
     const map=new Map();
     const silinen=new Set();
