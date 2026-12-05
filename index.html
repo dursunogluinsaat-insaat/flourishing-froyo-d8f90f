@@ -1116,7 +1116,7 @@ tr:hover td{background:#F4F9FC}
             </div>
           </div>
 
-          <div><label>Dosya / Belge Linki</label><input type="url" id="cDosyaLink" placeholder="ör. Google Drive, sözleşme, tapu fotokopisi linki..."/></div>
+          <input type="hidden" id="cDosyaLink">
           <div><label>Not</label><textarea id="cNot" rows="2" placeholder="Müşteri hakkında not..."></textarea></div>
           <div style="display:flex;align-items:center;gap:8px;background:#FEF9E7;border:1px solid #F5D78E;border-radius:8px;padding:8px 12px">
             <input type="checkbox" id="cGeriAra" style="width:auto"/>
@@ -1209,7 +1209,8 @@ tr:hover td{background:#F4F9FC}
             </div>
           </div>
 
-          <div><label>Dosya / Belge Linki</label><input type="url" id="ecDosyaLink" placeholder="ör. Google Drive, sözleşme, tapu fotokopisi linki..."/></div>
+          <div class="full"><label>Belgeler (Drive)</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ecDosyaYukle" multiple style="width:auto;font-size:12px"><button type="button" onclick="ecDriveKaydet(this)"><i class="ti ti-cloud-upload"></i> Drive'a kaydet</button></div></div>
+          <input type="hidden" id="ecDosyaLink">
           <div><label>Not</label><textarea id="ecNot" rows="2" placeholder="Müşteri hakkında not..."></textarea></div>
           <div style="display:flex;align-items:center;gap:8px;background:#FEF9E7;border:1px solid #F5D78E;border-radius:8px;padding:8px 12px">
             <input type="checkbox" id="ecGeriAra" style="width:auto"/>
@@ -7860,6 +7861,27 @@ async function driveKuyrukIsle(button){
  }
  const tamam=q.length-kalan.length;
  showToast(tamam+' klasör hazır'+(kalan.length?', '+kalan.length+' klasör bekliyor':''),kalan.length?'red':'green');
+}
+// Müşteri formundaki "Drive'a kaydet": seçilen belgeler müşterinin Drive klasörüne yüklenir.
+async function ecDriveKaydet(button){
+ const c=customers.find(x=>x.id===editingCustomerId);
+ if(!c){showToast('Önce bir müşteri seçin','red');return;}
+ const input=document.getElementById('ecDosyaYukle');
+ const files=input&&input.files?Array.from(input.files):[];
+ if(!files.length){showToast('Yüklenecek belge seçin','red');return;}
+ const klasorAd=((c.musteriNo||'')+' '+(c.ad||'')).trim();
+ if(!klasorAd){showToast('Müşteri adı eksik, klasör açılamadı','red');return;}
+ button.disabled=true;
+ let ok=0;
+ try{
+  for(const f of files){ await driveDosyaYukle(klasorAd,f); ok++; }
+  showToast(ok+' belge Drive\'a kaydedildi ('+klasorAd+')','green');
+  input.value='';
+ }catch(e){
+  showToast('Kayıt durdu ('+ok+'/'+files.length+' tamam): '+(e.message||''),'red');
+ }finally{
+  button.disabled=false;
+ }
 }
 async function ectDriveYukle(button){
  const c=contracts.find(x=>String(x.id)===String(editingContractId));
