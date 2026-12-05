@@ -7815,12 +7815,21 @@ async function driveApi(url,opts){
  if(!r.ok) throw new Error('Drive hatası '+r.status);
  return r.json();
 }
+// Ana klasörü CRM kendisi açar; drive.file kapsamı yalnızca uygulamanın oluşturduğu dosyalara yazmaya izin verir.
+async function driveKokKlasor(){
+ const mevcut=localStorage.getItem('crm_drive_kok_id');
+ if(mevcut) return mevcut;
+ const k=await driveApi('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Dursunoğlu Müşteri Dosyaları',mimeType:'application/vnd.google-apps.folder'})});
+ localStorage.setItem('crm_drive_kok_id',k.id);
+ return k.id;
+}
 async function driveMusteriKlasoru(ad){
+ const kok=await driveKokKlasor();
  const esc2=ad.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
- const q=encodeURIComponent("name='"+esc2+"' and '"+DRIVE_ROOT_ID+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false");
+ const q=encodeURIComponent("name='"+esc2+"' and '"+kok+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false");
  const d=await driveApi('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id)');
  if(d.files&&d.files[0]) return d.files[0].id;
- const k=await driveApi('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:ad,mimeType:'application/vnd.google-apps.folder',parents:[DRIVE_ROOT_ID]})});
+ const k=await driveApi('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:ad,mimeType:'application/vnd.google-apps.folder',parents:[kok]})});
  return k.id;
 }
 async function driveDosyaYukle(klasorAd,file){
