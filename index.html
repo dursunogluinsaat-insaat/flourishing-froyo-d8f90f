@@ -1592,6 +1592,7 @@ tr:hover td{background:#F4F9FC}
       </div>
 
       <div class="card" id="webRequestsPanel"><div class="section-title">Web Sitesinden Gelen Talepler</div><p>Yeni başvuruları inceleyin; uygun talepleri mevcut Talep Formu listesine aktarın. Bu kutuyu yalnızca yönetici kullanabilir.</p><button onclick="loadWebRequests(this)">Web Taleplerini Yenile</button><p id="webRequestsMessage" role="status"></p><div id="webRequestsList"></div></div>
+      <div class="card" id="bankaPanel" style="margin-top:1rem"><div class="section-title">Banka Kredi Başvuruları</div><p>Web sitesinden gelen kredi başvurularını görüntüleyin. T.C. kimlik numaraları kısmen gizlenir. Bu kutuyu yalnızca yönetici kullanabilir.</p><button onclick="loadBankaBasvurulari(this)">Başvuruları Yenile</button><p id="bankaMessage" role="status"></p><div id="bankaList"></div></div>
       <!-- Talep Ekle Formu -->
       <div id="addTalepForm" class="card hidden" style="margin-bottom:1rem">
         <div class="section-title"><i class="ti ti-user-search"></i> Yeni Müşteri Talebi</div>
@@ -7671,6 +7672,38 @@ async function loadWebRequests(button){
  msg.textContent=rows.length+' yeni talep';
  rows.forEach(s=>{const t=s.data(),card=document.createElement('div');card.className='card';const title=document.createElement('h3');title.textContent=t.ad;card.append(title);const detail=document.createElement('p');detail.style.whiteSpace='pre-wrap';detail.textContent=[t.tel,t.email,TALEP_KAT_LABELS[t.kategori]||t.kategori,[t.il,t.ilce,t.mahalle].filter(Boolean).join(' / '),'Bütçe: '+(t.butceMin||'—')+' – '+(t.butceMax||'—')+' TL','Oda: '+(t.odaSayisi||'—'),'Şube: '+t.sube,t.not].filter(Boolean).join('\n');card.append(detail);const btn=document.createElement('button');btn.className='primary';btn.textContent='Talep Formuna Aktar';btn.onclick=()=>importWebRequest(s.id,btn);card.append(btn);list.append(card);});
  }catch(e){msg.textContent='Talepler alınamadı. Firebase kuralları ve bağlantıyı kontrol edin. '+e.message;}finally{if(button)button.disabled=false;}
+}
+async function loadBankaBasvurulari(button){
+ const msg=document.getElementById('bankaMessage'),list=document.getElementById('bankaList');
+ if(button)button.disabled=true;msg.textContent='Başvurular yükleniyor…';list.replaceChildren();
+ try{
+  const fs=await webRequestMods();
+  const snaps=await fs.getDocs(fs.query(fs.collection(window.fsDb,'crm_banka_basvurulari'),fs.orderBy('olusturuldu','desc')));
+  msg.textContent=snaps.size+' başvuru';
+  const tl=v=>(v!=null?Number(v).toLocaleString('tr-TR')+' TL':'-');
+  const tcGizli=v=>(v?'*******'+String(v).slice(-4):'-');
+  snaps.docs.forEach(s=>{
+   const b=s.data(),card=document.createElement('div');card.className='card';
+   const title=document.createElement('h3');title.textContent=(b.adSoyad||'-')+(b.satisTutari!=null?' · '+tl(b.satisTutari):'');
+   const detail=document.createElement('p');detail.style.whiteSpace='pre-wrap';
+   const alindi=b.olusturuldu?.toDate?b.olusturuldu.toDate().toLocaleString('tr-TR'):'-';
+   detail.textContent=[
+    'T.C.: '+tcGizli(b.tcNo),
+    'Telefon: '+(b.tel||'-'),
+    'E-posta: '+(b.eposta||'-'),
+    'Adres: '+(b.adres||'-'),
+    'Peşinat: '+tl(b.pesinat),
+    'Kredi tutarı: '+tl(b.krediTutari),
+    'Vade: '+(b.krediVadesiAy?b.krediVadesiAy+' ay':'-'),
+    b.kefilAdSoyad?'Kefil: '+b.kefilAdSoyad+' · '+(b.kefilTel||'-')+' · T.C.: '+tcGizli(b.kefilTcNo):'Kefil: yok',
+    'Açık rıza: '+(b.rizaMusteri?'evet':'hayır')+(b.kefilAdSoyad?' · kefil rızası: '+(b.rizaKefil?'evet':'hayır'):'')+' · '+(b.rizaMetniVersiyon||''),
+    'Not: '+(b.not||'-'),
+    'Alındı: '+alindi
+   ].join('\n');
+   card.append(title,detail);list.append(card);
+  });
+ }catch(e){msg.textContent='Başvurular alınamadı. Firebase kuralları ve bağlantıyı kontrol edin. '+e.message;}
+ finally{if(button)button.disabled=false;}
 }
 async function importWebRequest(inboxId,button){
  button.disabled=true;
