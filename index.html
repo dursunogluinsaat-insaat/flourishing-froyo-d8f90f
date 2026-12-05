@@ -1209,7 +1209,7 @@ tr:hover td{background:#F4F9FC}
             </div>
           </div>
 
-          <div class="full"><label>Belgeler (Drive)</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ecDosyaYukle" multiple style="width:auto;font-size:12px"><button type="button" onclick="ecDriveKaydet(this)"><i class="ti ti-cloud-upload"></i> Drive'a kaydet</button></div></div>
+          <div class="full"><label>Belgeler (Drive)</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ecDosyaYukle" multiple style="width:auto;font-size:12px"><select id="ecAltKlasor" style="width:auto;font-size:12px"><option value="">Müşteri klasörü (kök)</option><option value="Belgeler">Belgeler</option><option value="Satış Sözleşmeleri">Satış Sözleşmeleri</option><option value="Kira Sözleşmeleri">Kira Sözleşmeleri</option></select><button type="button" onclick="ecDriveKaydet(this)"><i class="ti ti-cloud-upload"></i> Drive'a kaydet</button></div></div>
           <input type="hidden" id="ecDosyaLink">
           <div><label>Not</label><textarea id="ecNot" rows="2" placeholder="Müşteri hakkında not..."></textarea></div>
           <div style="display:flex;align-items:center;gap:8px;background:#FEF9E7;border:1px solid #F5D78E;border-radius:8px;padding:8px 12px">
@@ -1307,7 +1307,7 @@ tr:hover td{background:#F4F9FC}
           <div class="full"><label>Not</label><textarea id="ectNot" rows="2"></textarea></div>
         </div>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="primary" onclick="saveContractEdit()"><i class="ti ti-check"></i> Değişiklikleri Kaydet</button><button onclick="cancelContractEdit()">İptal</button><button id="ectBankaFormBtn" class="hidden" onclick="bankaFormuDoldur(editingContractId)"><i class="ti ti-file-text"></i> Banka formu</button></div>
-        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ectDosya" multiple style="width:auto;font-size:12px"><button onclick="ectDriveYukle(this)"><i class="ti ti-cloud-upload"></i> Drive'a yükle</button><button onclick="driveKuyrukIsle(this)"><i class="ti ti-folder-plus"></i> Eksik klasörleri oluştur</button></div>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ectDosya" multiple style="width:auto;font-size:12px"><select id="ectAltKlasor" style="width:auto;font-size:12px"><option value="">Müşteri klasörü (kök)</option><option value="Belgeler">Belgeler</option><option value="Satış Sözleşmeleri">Satış Sözleşmeleri</option><option value="Kira Sözleşmeleri">Kira Sözleşmeleri</option></select><button onclick="ectDriveYukle(this)"><i class="ti ti-cloud-upload"></i> Drive'a yükle</button><button onclick="driveKuyrukIsle(this)"><i class="ti ti-folder-plus"></i> Eksik klasörleri oluştur</button></div>
       </div>
 
       <div class="card" style="padding:0;overflow:hidden">
@@ -7825,17 +7825,21 @@ async function driveKokKlasor(){
  localStorage.setItem('crm_drive_kok_id',k.id);
  return k.id;
 }
-async function driveMusteriKlasoru(ad){
- const kok=await driveKokKlasor();
+async function driveKlasorBul(parentId,ad){
  const esc2=ad.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
- const q=encodeURIComponent("name='"+esc2+"' and '"+kok+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false");
+ const q=encodeURIComponent("name='"+esc2+"' and '"+parentId+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false");
  const d=await driveApi('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id)');
  if(d.files&&d.files[0]) return d.files[0].id;
- const k=await driveApi('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:ad,mimeType:'application/vnd.google-apps.folder',parents:[kok]})});
+ const k=await driveApi('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:ad,mimeType:'application/vnd.google-apps.folder',parents:[parentId]})});
  return k.id;
 }
-async function driveDosyaYukle(klasorAd,file){
- const fid=await driveMusteriKlasoru(klasorAd);
+async function driveMusteriKlasoru(ad){
+ const kok=await driveKokKlasor();
+ return driveKlasorBul(kok,ad);
+}
+async function driveDosyaYukle(klasorAd,file,altKlasor){
+ let fid=await driveMusteriKlasoru(klasorAd);
+ if(altKlasor) fid=await driveKlasorBul(fid,altKlasor);
  const boundary='crm'+Date.now();
  const meta=JSON.stringify({name:file.name,parents:[fid]});
  const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+boundary+'\r\nContent-Type: '+(file.type||'application/octet-stream')+'\r\n\r\n',file,'\r\n--'+boundary+'--']);
@@ -7885,7 +7889,8 @@ async function ecDriveKaydet(button){
  button.disabled=true;
  let ok=0;
  try{
-  for(const f of files){ await driveDosyaYukle(klasorAd,f); ok++; }
+  const alt=document.getElementById('ecAltKlasor')?.value||'';
+  for(const f of files){ await driveDosyaYukle(klasorAd,f,alt); ok++; }
   showToast(ok+' belge Drive\'a kaydedildi ('+klasorAd+')','green');
   input.value='';
  }catch(e){
@@ -7906,7 +7911,7 @@ async function ectDriveYukle(button){
  let ok=0;
  try{
   for(const f of files){
-   await driveDosyaYukle(klasorAd,f);
+   await driveDosyaYukle(klasorAd,f,document.getElementById('ectAltKlasor')?.value||'');
    ok++;
   }
   showToast(ok+' dosya Drive\'a yüklendi ('+klasorAd+')','green');
