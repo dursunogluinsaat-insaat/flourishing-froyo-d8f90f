@@ -5111,7 +5111,7 @@ function renderSales(){
     <td style="white-space:nowrap">${c.kaparo?formatFiyatDisplay(c.kaparo):'-'}</td>
     <td>${c.kaparoYer?`<span class="badge badge-purple">${esc(c.kaparoYer)}</span>`:'-'}</td>
     <td style="white-space:nowrap">${c.kredi?formatFiyatDisplay(c.kredi):'-'}</td>
-    <td style="font-size:12px">${esc(c.banka||'-')}</td>
+    <td style="font-size:12px">${esc(c.banka||'-')}${c.kredi?`<br><button onclick="event.stopPropagation();bankaFormuDoldur('${c.id}')" style="font-size:11px;padding:3px 7px;margin-top:4px;color:#1A5276;white-space:nowrap"><i class="ti ti-file-text"></i> Banka formu</button>`:''}</td>
     <td>${c.krediDurum?`<span class="badge ${krediColors[c.krediDurum]||'badge-gray'}" style="font-size:11px">${esc(c.krediDurum)}</span>`:'-'}</td>
     <td>${c.experDustu?`<span class="badge ${c.experDustu==='Evet'?'badge-green':c.experDustu==='Hayır'?'badge-gray':'badge-amber'}" style="font-size:11px">${esc(c.experDustu)}</span>`:'-'}</td>
     <td>${c.sonuc?`<span class="badge ${sonucColors[c.sonuc]||'badge-gray'}">${esc(c.sonuc)}</span>`:'-'}</td>
@@ -7741,6 +7741,57 @@ function bankaEpostaTaslagi(b){
   'Dursunoğlu Yapı'
  ].join('\n');
  location.href='mailto:'+encodeURIComponent(to.trim())+'?subject='+encodeURIComponent(konu)+'&body='+encodeURIComponent(govde);
+}
+function bankaFormuDoldur(id){
+ const c=contracts.find(x=>String(x.id)===String(id));
+ if(!c)return;
+ const bid=c.sozlesmeBelgeId!=null?c.sozlesmeBelgeId:(Number(c.id)>=5000000000?Number(c.id)-5000000000:null);
+ const belge=bid!=null?sozlesmeBelgeleri.find(x=>String(x.id)===String(bid)):null;
+ const taban={
+  adSoyad:c.musteri||'',tcNo:belge?.t2Tc||'',tel:c.tel||'',adres:belge?.t2Adres||'',
+  satisTutari:Number(c.satisFiyat)||'',pesinat:Number(c.kaparo)||'',krediTutari:Number(c.kredi)||'',not:c.not||''
+ };
+ document.getElementById('bankaFormModal')?.remove();
+ const modal=document.createElement('div');
+ modal.id='bankaFormModal';
+ modal.className='modal-overlay';
+ modal.innerHTML='<div class="modal-box" style="max-width:580px">'+
+  '<div class="modal-title"><i class="ti ti-file-text"></i> Banka Kredi Başvuru Formu</div>'+
+  '<p style="font-size:13px;color:#555">Satış sözleşmesinden dolduruldu. Eksik alanları tamamlayıp yazdırın.</p>'+
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+
+   '<label>Ad soyad<input id="bfAd" value="'+esc(taban.adSoyad)+'"></label>'+
+   '<label>T.C. kimlik no<input id="bfTc" maxlength="11" value="'+esc(taban.tcNo)+'"></label>'+
+   '<label>Telefon<input id="bfTel" value="'+esc(taban.tel)+'"></label>'+
+   '<label>E-posta<input id="bfEposta"></label>'+
+   '<label style="grid-column:1/-1">Adres<input id="bfAdres" value="'+esc(taban.adres)+'"></label>'+
+   '<label>Satış bedeli (TL)<input id="bfSatis" type="number" value="'+taban.satisTutari+'"></label>'+
+   '<label>Peşinat (TL)<input id="bfPesinat" type="number" value="'+taban.pesinat+'"></label>'+
+   '<label>Kredi tutarı (TL)<input id="bfKredi" type="number" value="'+taban.krediTutari+'"></label>'+
+   '<label>Kredi vadesi (ay)<input id="bfVade" type="number" min="1" max="120"></label>'+
+   '<label>Kefil ad soyad<input id="bfKefilAd"></label>'+
+   '<label>Kefil T.C. kimlik no<input id="bfKefilTc" maxlength="11"></label>'+
+   '<label>Kefil telefon<input id="bfKefilTel"></label>'+
+  '</div>'+
+  '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px"><input type="checkbox" id="bfRiza" style="width:auto;margin-top:3px"> Müşterinin açık rızası alındı ve imzalı belge saklanıyor</label>'+
+  '<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px"><input type="checkbox" id="bfKefilRiza" style="width:auto;margin-top:3px"> Kefilin açık rızası alındı (kefil varsa)</label>'+
+  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">'+
+   '<button class="primary" id="bfYazdir"><i class="ti ti-printer"></i> Yazdır / PDF</button>'+
+   '<button id="bfEpostaBtn"><i class="ti ti-mail"></i> Bankaya e-posta taslağı</button>'+
+   '<button onclick="document.getElementById(\'bankaFormModal\').remove()">Kapat</button>'+
+  '</div></div>';
+ document.body.appendChild(modal);
+ const v=id=>document.getElementById(id).value.trim();
+ const num=id=>{const x=v(id);return x===''?null:Number(x);};
+ const topla=()=>({
+  adSoyad:v('bfAd'),tcNo:v('bfTc'),tel:v('bfTel'),eposta:v('bfEposta'),adres:v('bfAdres'),
+  satisTutari:num('bfSatis'),pesinat:num('bfPesinat'),krediTutari:num('bfKredi'),krediVadesiAy:num('bfVade'),
+  kefilAdSoyad:v('bfKefilAd'),kefilTcNo:v('bfKefilTc'),kefilTel:v('bfKefilTel'),
+  rizaMusteri:document.getElementById('bfRiza').checked,
+  rizaKefil:document.getElementById('bfKefilRiza').checked,
+  rizaMetniVersiyon:'banka-basvuru-v1',not:taban.not
+ });
+ document.getElementById('bfYazdir').onclick=()=>bankaYazdir(topla());
+ document.getElementById('bfEpostaBtn').onclick=()=>bankaEpostaTaslagi(topla());
 }
 async function importWebRequest(inboxId,button){
  button.disabled=true;
