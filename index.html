@@ -7879,9 +7879,18 @@ async function driveKuyrukIsle(button){
  showToast(tamam+' klasör hazır'+(kalan.length?', '+kalan.length+' klasör bekliyor':''),kalan.length?'red':'green');
 }
 // Müşteri formundaki "Drive'a kaydet": seçilen belgeler müşterinin Drive klasörüne yüklenir.
-// Müşteri klasörü paneli: müşterinin Drive klasörünü ve alt klasörlerindeki belgeleri gösterir.
+// Müşteri klasörü paneli: Drive benzeri kompakt görünüm (klasör kartları + dosya kartları).
 const KLASOR_SEKMELER=['Belgeler','Satış Sözleşmeleri','Kira Sözleşmeleri'];
-function klasorBoyut(b){ if(!b&&b!==0) return '-'; return b<1024*1024?Math.round(b/1024)+' KB':(b/1024/1024).toFixed(1)+' MB'; }
+const KLASOR_RENK={'Belgeler':'#8AB4F8','Satış Sözleşmeleri':'#81C995','Kira Sözleşmeleri':'#F6AD55'};
+function klasorBoyut(b){ if(!b&&b!==0) return ''; return b<1024*1024?Math.round(b/1024)+' KB':(b/1024/1024).toFixed(1)+' MB'; }
+function klasorDosyaIkon(ad){
+ const u=String(ad||'').toLowerCase();
+ if(/\.pdf$/.test(u)) return ['#E06666','PDF'];
+ if(/\.(jpe?g|png|gif|webp|heic)$/.test(u)) return ['#6AA84F','IMG'];
+ if(/\.(docx?|rtf)$/.test(u)) return ['#4A86E8','DOC'];
+ if(/\.(xlsx?|csv)$/.test(u)) return ['#34A853','XLS'];
+ return ['#9AA0A6','DOSYA'];
+}
 async function musteriKlasorAc(id){
  const c=customers.find(x=>String(x.id)===String(id));
  if(!c){showToast('Müşteri bulunamadı','red');return;}
@@ -7889,12 +7898,12 @@ async function musteriKlasorAc(id){
  document.getElementById('klasorModal')?.remove();
  const m=document.createElement('div');
  m.id='klasorModal';
- m.className='modal-overlay';
  m.dataset.ad=ad;
- m.innerHTML='<div class="modal" style="max-width:860px;width:94vw">'+
-  '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0;color:#1F4E79"><i class="ti ti-folder"></i> '+esc(ad)+'</h3>'+
-  '<button onclick="document.getElementById(\'klasorModal\').remove()">Kapat</button></div>'+
-  '<div id="klasorIcerik" style="margin-top:12px">Yükleniyor...</div></div>';
+ m.style.cssText='position:fixed;inset:0;background:rgba(15,30,45,.45);display:flex;align-items:center;justify-content:center;z-index:9000;padding:16px';
+ m.innerHTML='<div style="background:#fff;border-radius:12px;max-width:860px;width:100%;max-height:88vh;overflow:auto;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.25)">'+
+  '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><div style="font-size:16px;font-weight:700;color:#1F4E79"><i class="ti ti-folder"></i> '+esc(ad)+'</div>'+
+  '<button onclick="document.getElementById(\'klasorModal\').remove()" style="padding:4px 12px">Kapat</button></div>'+
+  '<div id="klasorIcerik">Yükleniyor...</div></div>';
  document.body.appendChild(m);
  await klasorIcerikYenile(ad);
 }
@@ -7910,7 +7919,7 @@ async function klasorIcerikYenile(ad){
  if(!box) return;
  const secili=KLASOR_SEKMELER.includes(box.dataset.sekme)?box.dataset.sekme:'Belgeler';
  box.dataset.sekme=secili;
- box.innerHTML='Yükleniyor...';
+ box.innerHTML='<div style="color:#7a8a99;padding:12px 0">Yükleniyor...</div>';
  try{
   const fid=await driveMusteriKlasoru(ad);
   const altListe=await driveApi('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("'"+fid+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false")+'&fields=files(id,name)&pageSize=100');
@@ -7920,17 +7929,24 @@ async function klasorIcerikYenile(ad){
    const r=await driveApi('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("'"+altFolder.id+"' in parents and mimeType!='application/vnd.google-apps.folder' and trashed=false")+'&fields=files(id,name,size,modifiedTime,webViewLink)&orderBy=name&pageSize=200');
    files=r.files||[];
   }
-  const sekmeHtml=KLASOR_SEKMELER.map(s=>'<button onclick="klasorSekmeSec(\''+s+'\')" style="margin-right:6px;'+(s===secili?'background:#1F4E79;color:#fff;':'')+'">'+s+'</button>').join('');
-  const satirlar=files.length?files.map(f=>
-   '<tr><td><a href="'+esc(f.webViewLink||'#')+'" target="_blank" rel="noopener" style="color:#1A5276">'+esc(f.name)+'</a></td>'+
-   '<td style="white-space:nowrap">'+(f.modifiedTime?new Date(f.modifiedTime).toLocaleDateString('tr-TR'):'-')+'</td>'+
-   '<td style="white-space:nowrap">'+klasorBoyut(Number(f.size))+'</td></tr>').join('')
-   :'<tr><td colspan="3" style="color:#7a8a99">Bu klasörde henüz belge yok</td></tr>';
-  box.innerHTML='<div style="margin-bottom:10px">'+sekmeHtml+'</div>'+
-   '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">'+
+  const sekmeKart=KLASOR_SEKMELER.map(s=>{
+   const sec=s===secili;
+   return '<div onclick="klasorSekmeSec(\''+s+'\')" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;background:'+(sec?'#D3E3FD':'#F1F3F4')+';border:1px solid '+(sec?'#8AB4F8':'transparent')+';font-size:13px;font-weight:600;color:#202124;overflow:hidden">'+
+    '<i class="ti ti-folder-filled" style="color:'+KLASOR_RENK[s]+';font-size:20px"></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(s)+'</span></div>';
+  }).join('');
+  const dosyaKart=files.length?files.map(f=>{
+   const ik=klasorDosyaIkon(f.name);
+   return '<a href="'+esc(f.webViewLink||'#')+'" target="_blank" rel="noopener" title="'+esc(f.name)+'" style="text-decoration:none;color:#202124;border:1px solid #e0e0e0;border-radius:8px;padding:6px;display:block;min-width:0">'+
+    '<div style="height:44px;border-radius:6px;background:'+ik[0]+'22;color:'+ik[0]+';display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">'+ik[1]+'</div>'+
+    '<div style="font-size:12px;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(f.name)+'</div>'+
+    '<div style="font-size:11px;color:#7a8a99">'+(f.modifiedTime?new Date(f.modifiedTime).toLocaleDateString('tr-TR'):'')+(f.size?' · '+klasorBoyut(Number(f.size)):'')+'</div></a>';
+  }).join(''):'<div style="color:#7a8a99;padding:10px 2px;font-size:13px">Bu klasörde henüz belge yok</div>';
+  box.innerHTML=
+   '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px">'+sekmeKart+'</div>'+
+   '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:12px">'+
    '<input type="file" id="klasorYukle" multiple style="width:auto;font-size:12px">'+
-   '<button onclick="klasorDosyaYukle(this)"><i class="ti ti-cloud-upload"></i> '+esc(secili)+'\'e yükle</button></div>'+
-   '<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;border-bottom:1px solid #ccc"><th style="padding:6px">Dosya</th><th style="padding:6px">Tarih</th><th style="padding:6px">Boyut</th></tr></thead><tbody>'+satirlar+'</tbody></table>';
+   '<button onclick="klasorDosyaYukle(this)" style="padding:4px 12px"><i class="ti ti-upload"></i> '+esc(secili)+' klasörüne yükle</button></div>'+
+   '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">'+dosyaKart+'</div>';
  }catch(e){
   box.innerHTML='<div style="color:#B03A2E">Klasör okunamadı: '+esc(e.message||'')+'</div>';
  }
