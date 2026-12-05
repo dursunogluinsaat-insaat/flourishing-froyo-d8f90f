@@ -7768,12 +7768,13 @@ function bankaYazdirKart(b){
   'table{border-collapse:collapse;width:100%;table-layout:fixed}td{border:1px solid #888;padding:5px 6px;height:20px;vertical-align:middle;word-wrap:break-word}'+
   'td.l{background:#9aa3ad;color:#fff;font-weight:bold;text-align:center;font-size:11px}'+
   '.ft{margin-top:10px;font-size:12px;font-weight:bold;text-align:center}'+
-  '</style></head><body>'+
+  '.np{position:fixed;top:0;left:0;right:0;background:#1F4E79;padding:8px;text-align:center}.np button{font:14px Arial;padding:6px 16px;cursor:pointer}@media print{.np{display:none}}'+
+  '</style></head><body><div class="np"><button onclick="window.print()">Yazdır / PDF</button></div>'+
   '<div class="hd"><h1>DURSUNOĞLU İNŞAAT &amp; GAYRİMENKUL SAN VE TİC LTD ŞTİ</h1><div class="f">TARİHİ: '+e(tarih)+'</div></div>'+
   '<h2>MÜŞTERİ BİLGİ KARTI</h2>'+
   '<table>'+rows+'</table>'+
   '<div class="ft">Bilgiye ihtiyaç duyarsanız lütfen arayınız: 0216 430 92 49</div>'+
-  '<script>window.onload=function(){window.print();};<\/script></body></html>';
+  '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},400);};<\/script></body></html>';
  const w=window.open('','_blank');
  if(!w){showToast('Açılır pencere engellendi. Tarayıcı ayarlarından izin verin.','red');return;}
  w.document.write(html);w.document.close();
