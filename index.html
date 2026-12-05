@@ -7729,8 +7729,8 @@ function bankaYazdir(b){
  const satirlar=[
   satir('Firma',b.firma),satir('Ad soyad',b.adSoyad),satir('T.C. kimlik no',b.tcNo),satir('Telefon',b.tel),satir('E-posta',b.eposta),satir('Adres',b.adres),
   satir('Satış bedeli',tl(b.satisTutari)),satir('Peşinat',tl(b.pesinat)),satir('Kredi tutarı',tl(b.krediTutari)),satir('Kredi vadesi',b.krediVadesiAy?b.krediVadesiAy+' ay':'-'),
-  satir('Kefil ad soyad',b.kefilAdSoyad),satir('Kefil T.C. kimlik no',b.kefilTcNo),satir('Kefil telefon',b.kefilTel),
-  satir('Müşteri açık rızası',b.rizaMusteri?'Verildi':'Verilmedi'),satir('Kefil açık rızası',b.kefilAdSoyad?(b.rizaKefil?'Verildi':'Verilmedi'):'Kefil yok'),
+  satir('Birleştirilecek kişi ad soyad',b.kefilAdSoyad),satir('Birleştirilecek kişi T.C. kimlik no',b.kefilTcNo),satir('Birleştirilecek kişi telefon',b.kefilTel),
+  satir('Müşteri açık rızası',b.rizaMusteri?'Verildi':'Verilmedi'),satir('Birleştirilecek kişi açık rızası',b.kefilAdSoyad?(b.rizaKefil?'Verildi':'Verilmedi'):'Birleştirilecek kişi yok'),
   satir('Rıza metni sürümü',b.rizaMetniVersiyon),satir('Not',b.not),satir('Bilgi için','Bilgiye ihtiyaç duyarsanız lütfen arayınız: 0216 430 92 49')
  ].join('');
  const html='<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Kredi Başvurusu - '+bankaEscape(b.adSoyad)+'</title><style>body{font:14px system-ui,sans-serif;margin:32px;color:#16364e}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid #bbb;padding:7px;text-align:left;vertical-align:top}th{width:32%;background:#f2f6f9}</style></head><body><h1>Müşteri Kredi Talep Formu</h1><p>Dursunoğlu İnşaat Gayrimenkul · Alındı: '+bankaEscape(alindi)+'</p><table>'+satirlar+'</table><script>window.onload=function(){window.print();};<\/script></body></html>';
@@ -7755,8 +7755,8 @@ function bankaYazdirKart(b){
   tr([lb('EKSPER MUHATAP DANIŞMAN',2),lb('ADI SOYADI'),vl(''),vl('',1),lb('G.S.M'),vl('',2)]),
   tr([lb('ALICI ÇALIŞTIĞI BANKA',2),vl(''),lb('İBAN NO'),vl('',4)]),
   tr([lb('SATICI BANKA BİLGİLERİ',2),vl(''),lb('İBAN NO'),vl('',4)]),
-  b.kefilAdSoyad?tr([lb('KEFİL'),vl(b.kefilAdSoyad,2),lb('T.C'),vl(b.kefilTcNo),lb('G.S.M'),vl(b.kefilTel)]):'',
-  tr([lb('AÇIK RIZA',2),vl('Müşteri: '+(b.rizaMusteri?'Verildi':'Verilmedi')+(b.kefilAdSoyad?' · Kefil: '+(b.rizaKefil?'Verildi':'Verilmedi'):''),6)]),
+  b.kefilAdSoyad?tr([lb('BİRLEŞTİRİLECEK KİŞİ'),vl(b.kefilAdSoyad,2),lb('T.C'),vl(b.kefilTcNo),lb('G.S.M'),vl(b.kefilTel)]):'',
+  tr([lb('AÇIK RIZA',2),vl('Müşteri: '+(b.rizaMusteri?'Verildi':'Verilmedi')+(b.kefilAdSoyad?' · Birleştirilecek kişi: '+(b.rizaKefil?'Verildi':'Verilmedi'):''),6)]),
   tr([lb('ÖNEMLİ NOTLAR',2),vl('Konut kredisini girmeden önce lütfen KKB sorgulamasını yapınız ve müşteriye bilgi verip onay alındıktan sonra kredi girişini yapınız.'+(b.not?' Not: '+b.not:''),6)])
  ].join('');
  const tarih=new Date().toLocaleDateString('tr-TR');
@@ -7999,7 +7999,7 @@ function bankaFormuDoldur(id){
    <div class="bfk-kart" id="bfDurumKart"><b>Kredi durumu</b><span id="bfDurum">-</span></div>
    <div class="bfk-kart"><b>Peşinat</b><span id="bfPesKart">-</span></div>
   </div>
-  <div class="bfk-sec">Kefil (varsa)</div>
+  <div class="bfk-sec">Gelir birleştirilecek kişi (varsa)</div>
   <div class="bfk-grid">
    <label class="s2">Ad soyad<input id="bfKefilAd"></label>
    <label>T.C. kimlik no<input id="bfKefilTc" maxlength="11"></label>
@@ -8008,7 +8008,7 @@ function bankaFormuDoldur(id){
   <div class="bfk-sec">Açık rıza</div>
   <div class="bfk-riza">
    <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="bfRiza" style="width:auto"> Müşteri açık rızası alındı, imzalı belge saklanıyor</label>
-   <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="bfKefilRiza" style="width:auto"> Kefil açık rızası alındı (kefil varsa)</label>
+   <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="bfKefilRiza" style="width:auto"> Birleştirilecek kişinin açık rızası alındı (varsa)</label>
   </div>
  </div>
  <div class="bfk-foot">
