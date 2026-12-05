@@ -1209,7 +1209,7 @@ tr:hover td{background:#F4F9FC}
             </div>
           </div>
 
-          <div class="full"><label>Belgeler (Drive)</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ecDosyaYukle" multiple style="width:auto;font-size:12px"><select id="ecAltKlasor" style="width:auto;font-size:12px"><option value="">Müşteri klasörü (kök)</option><option value="Belgeler">Belgeler</option><option value="Satış Sözleşmeleri">Satış Sözleşmeleri</option><option value="Kira Sözleşmeleri">Kira Sözleşmeleri</option></select><button type="button" onclick="ecDriveKaydet(this)"><i class="ti ti-cloud-upload"></i> Drive'a kaydet</button></div></div>
+          <div class="full"><label>Belgeler (Drive)</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" onclick="musteriKlasorAc(editingCustomerId)"><i class="ti ti-folder"></i> Müşteri klasörünü aç</button></div></div>
           <input type="hidden" id="ecDosyaLink">
           <div><label>Not</label><textarea id="ecNot" rows="2" placeholder="Müşteri hakkında not..."></textarea></div>
           <div style="display:flex;align-items:center;gap:8px;background:#FEF9E7;border:1px solid #F5D78E;border-radius:8px;padding:8px 12px">
@@ -1308,7 +1308,7 @@ tr:hover td{background:#F4F9FC}
           <div class="full"><label>Not</label><textarea id="ectNot" rows="2"></textarea></div>
         </div>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="primary" onclick="saveContractEdit()"><i class="ti ti-check"></i> Değişiklikleri Kaydet</button><button onclick="cancelContractEdit()">İptal</button><button id="ectBankaFormBtn" class="hidden" onclick="bankaFormuDoldur(editingContractId)"><i class="ti ti-file-text"></i> Banka formu</button></div>
-        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ectDosya" multiple style="width:auto;font-size:12px"><select id="ectAltKlasor" style="width:auto;font-size:12px"><option value="">Müşteri klasörü (kök)</option><option value="Belgeler">Belgeler</option><option value="Satış Sözleşmeleri">Satış Sözleşmeleri</option><option value="Kira Sözleşmeleri">Kira Sözleşmeleri</option></select><button onclick="ectDriveYukle(this)"><i class="ti ti-cloud-upload"></i> Drive'a yükle</button><button onclick="driveKuyrukIsle(this)"><i class="ti ti-folder-plus"></i> Eksik klasörleri oluştur</button></div>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><button type="button" onclick="takipKlasorAc(editingContractId)"><i class="ti ti-folder"></i> Müşteri klasörünü aç</button><button onclick="driveKuyrukIsle(this)"><i class="ti ti-folder-plus"></i> Eksik klasörleri oluştur</button></div>
       </div>
 
       <div class="card" style="padding:0;overflow:hidden">
@@ -4896,7 +4896,7 @@ function renderCTracking(){
     <td style="font-size:12px;white-space:nowrap">${c.bitisTarih?new Date(c.bitisTarih).toLocaleDateString('tr-TR'):'-'}</td>
     <td style="font-size:12px;color:#888;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.not||'-')}</td>
     <td><span class="badge badge-teal" style="font-size:11px">${esc(c.ekleyen)}</span></td>
-    <td>${isAdmin||c.ekleyenId===currentUser.id?`<button onclick="editContractFromTracking('${c.id}')" style="font-size:12px;padding:4px 8px;color:#1A5276" title="Düzenle"><i class="ti ti-pencil"></i></button><button onclick="deleteContractFromTracking('${c.id}')" style="font-size:12px;padding:4px 8px;color:#c00" title="Sil"><i class="ti ti-trash"></i></button>`:'<span class="badge badge-blue" style="font-size:11px" title="Bölüşümlü kayıt: yalnızca görüntüleme">Ortak · salt okunur</span>'}</td>
+    <td><button onclick="takipKlasorAc('${c.id}')" style="font-size:12px;padding:4px 8px" title="Müşteri klasörü"><i class="ti ti-folder"></i></button>${isAdmin||c.ekleyenId===currentUser.id?`<button onclick="editContractFromTracking('${c.id}')" style="font-size:12px;padding:4px 8px;color:#1A5276" title="Düzenle"><i class="ti ti-pencil"></i></button><button onclick="deleteContractFromTracking('${c.id}')" style="font-size:12px;padding:4px 8px;color:#c00" title="Sil"><i class="ti ti-trash"></i></button>`:'<span class="badge badge-blue" style="font-size:11px" title="Bölüşümlü kayıt: yalnızca görüntüleme">Ortak · salt okunur</span>'}</td>
   </tr>`).join('');
 }
 
@@ -7906,6 +7906,14 @@ async function musteriKlasorAc(id){
   '<div id="klasorIcerik">Yükleniyor...</div></div>';
  document.body.appendChild(m);
  await klasorIcerikYenile(ad);
+}
+function takipKlasorAc(cid){
+ const c=contracts.find(x=>String(x.id)===String(cid));
+ if(!c){showToast('Takip kaydı bulunamadı','red');return;}
+ const no=contractMusteriNo(c);
+ const cust=customers.find(x=>(no&&x.musteriNo===no)||x.ad===c.musteri);
+ if(!cust){showToast('Bu takip kaydına bağlı müşteri bulunamadı','red');return;}
+ musteriKlasorAc(cust.id);
 }
 function klasorSekmeSec(s){
  const box=document.getElementById('klasorIcerik');
