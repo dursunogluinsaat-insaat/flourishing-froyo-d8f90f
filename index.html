@@ -1223,7 +1223,7 @@ tr:hover td{background:#F4F9FC}
         </div>
       </div>
 
-      <div class="card" style="padding:0;overflow:hidden">
+      <div style="display:flex;gap:6px;justify-content:flex-end;margin-bottom:8px"><button id="gorunumKlasor" onclick="musteriGorunumDegistir('klasor')"><i class="ti ti-folder"></i> Klasörler</button><button id="gorunumListe" onclick="musteriGorunumDegistir('liste')"><i class="ti ti-list"></i> Liste</button></div><div id="customersFolders" class="card" style="display:none;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;padding:12px"></div><div id="customersTableCard" class="card" style="padding:0;overflow:hidden">
         <div style="overflow-x:auto">
           <table>
             <thead><tr><th>Ad Soyad</th><th>Telefon</th><th>E-posta</th><th>İlgi</th><th>Meslek</th><th>Ada/Parsel</th><th>Tapu Türü</th><th>Dosya</th><th>Not</th><th>Geri Ara</th><th>Ekleyen</th><th>Tarih</th><th></th></tr></thead>
@@ -3842,6 +3842,30 @@ function renderCustomers(){
   if(musteriNoTamamla()) saveCustomers();
   const list=canSeeAll?customers:customers.filter(c=>c.ekleyenId===currentUser.id);
   const tb=document.getElementById('customersTable');
+  const gorunum=localStorage.getItem('crm_musteri_gorunum')||'klasor';
+  const kartEl=document.getElementById('customersTableCard');
+  const grid=document.getElementById('customersFolders');
+  const bK=document.getElementById('gorunumKlasor'), bL=document.getElementById('gorunumListe');
+  if(bK&&bL){
+    bK.style.cssText='font-size:12px;padding:4px 10px;'+(gorunum==='klasor'?'background:#1F4E79;color:#fff':'');
+    bL.style.cssText='font-size:12px;padding:4px 10px;'+(gorunum==='liste'?'background:#1F4E79;color:#fff':'');
+  }
+  if(kartEl&&grid){
+    if(gorunum==='klasor'){
+      kartEl.style.display='none';
+      grid.style.display='grid';
+      grid.innerHTML=list.length?list.map(c=>
+        '<div onclick="musteriKlasorAc(\''+esc(String(c.id))+'\')" style="cursor:pointer;border:1px solid #e0e0e0;border-radius:10px;padding:10px 12px;background:#fff;min-width:0">'+
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><i class="ti ti-folder-filled" style="color:#8AB4F8;font-size:28px"></i>'+
+        '<span style="font-size:11px;color:#1A5276;font-weight:700">'+esc(c.musteriNo||'')+'</span></div>'+
+        '<div style="font-weight:600;font-size:14px;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(c.ad||'')+'">'+esc(c.ad||'-')+'</div>'+
+        '<div style="font-size:12px;color:#5f6368;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc([c.ilgi,c.tel].filter(Boolean).join(' · '))+'</div></div>'
+      ).join(''):'<div style="color:#aaa;padding:1.5rem">Müşteri bulunamadı</div>';
+      return;
+    }
+    kartEl.style.display='';
+    grid.style.display='none';
+  }
   if(!list.length){tb.innerHTML='<tr><td colspan="13" style="text-align:center;color:#aaa;padding:1.5rem">Müşteri bulunamadı</td></tr>';return;}
   const ilgiColors={'Alıcı':'badge-blue','Satıcı':'badge-amber','Kiracı':'badge-green','Kiraya Veren':'badge-purple','Müteahhit':'badge-red','Emlakçı':'badge-purple','Yatırımcı':'badge-teal'};
   tb.innerHTML=list.map(c=>{
@@ -7903,9 +7927,21 @@ async function musteriKlasorAc(id){
  m.innerHTML='<div style="background:#fff;border-radius:12px;max-width:860px;width:100%;max-height:88vh;overflow:auto;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.25)">'+
   '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><div style="font-size:16px;font-weight:700;color:#1F4E79"><i class="ti ti-folder"></i> '+esc(ad)+'</div>'+
   '<button onclick="document.getElementById(\'klasorModal\').remove()" style="padding:4px 12px">Kapat</button></div>'+
-  '<div id="klasorIcerik">Yükleniyor...</div></div>';
+  klasorBilgiHtml(c)+'<div id="klasorIcerik">Yükleniyor...</div></div>';
  document.body.appendChild(m);
  await klasorIcerikYenile(ad);
+}
+function musteriGorunumDegistir(g){
+ localStorage.setItem('crm_musteri_gorunum',g);
+ renderCustomers();
+}
+function klasorBilgiHtml(c){
+ const parsel=[c.il,c.ilce,c.ada?'Ada: '+c.ada:'',c.parsel?'Parsel: '+c.parsel:'',c.yuzolcum?c.yuzolcum+' m²':''].filter(Boolean).join(' · ');
+ const alan=(baslik,deger)=>'<div><div style="font-size:11px;color:#7a8a99">'+baslik+'</div><div style="font-size:13px;color:#202124">'+esc(deger||'-')+'</div></div>';
+ return '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px 14px;background:#F8FAFC;border:1px solid #E3EAF2;border-radius:8px;padding:10px 12px;margin-bottom:12px">'+
+  alan('Telefon',c.tel)+alan('E-posta',c.email)+alan('İlgi',c.ilgi)+alan('Meslek',c.meslek)+
+  alan('Adres',c.adres)+alan('Ada / Parsel',parsel)+alan('Tapu türü',c.tapuTur)+alan('Not',c.not)+
+  '<div style="grid-column:1/-1;text-align:right"><button onclick="document.getElementById(\'klasorModal\').remove();editCustomer('+JSON.stringify(c.id)+')" style="font-size:12px;padding:4px 10px"><i class="ti ti-pencil"></i> Bilgileri düzenle</button></div></div>';
 }
 function takipKlasorAc(cid){
  const c=contracts.find(x=>String(x.id)===String(cid));
