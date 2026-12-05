@@ -1306,7 +1306,7 @@ tr:hover td{background:#F4F9FC}
           <div class="full"><label>Not</label><textarea id="ectNot" rows="2"></textarea></div>
         </div>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="primary" onclick="saveContractEdit()"><i class="ti ti-check"></i> Değişiklikleri Kaydet</button><button onclick="cancelContractEdit()">İptal</button><button id="ectBankaFormBtn" class="hidden" onclick="bankaFormuDoldur(editingContractId)"><i class="ti ti-file-text"></i> Banka formu</button></div>
-        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ectDosya" multiple style="width:auto;font-size:12px"><button onclick="ectDriveYukle(this)"><i class="ti ti-cloud-upload"></i> Drive'a yükle</button></div>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ectDosya" multiple style="width:auto;font-size:12px"><button onclick="ectDriveYukle(this)"><i class="ti ti-cloud-upload"></i> Drive'a yükle</button><button onclick="driveKuyrukIsle(this)"><i class="ti ti-folder-plus"></i> Eksik klasörleri oluştur</button></div>
       </div>
 
       <div class="card" style="padding:0;overflow:hidden">
@@ -5009,6 +5009,7 @@ function musteriNoBulVeyaOlustur(ad,tel,ilgi,ekleyenId,ekleyen){
   // Eşleşen müşteri yoksa yeni müşteri kaydı açılır ve numara verilir
   customers.push({id:Date.now()+7,ad:String(ad).trim(),tel:tel||'',ilgi:ilgi||'',ekleyenId:ekleyenId||'',ekleyen:ekleyen||'',email:'',meslek:'',il:'',ilce:'',mahalle:'',ada:'',parsel:'',notlar:''});
   musteriNoTamamla(); saveCustomers();
+  driveKuyrukEkle(customers[customers.length-1]);
   return customers[customers.length-1].musteriNo;
 }
 function contractMusteriNo(c){ return c.musteriNo||musteriNoBul(c.musteri,c.tel); }
@@ -7832,6 +7833,33 @@ async function driveDosyaYukle(klasorAd,file){
  const d=await r.json();
  if(String(d.size)!==String(file.size)) throw new Error('Boyut doğrulanamadı: '+file.name);
  return d;
+}
+const DRIVE_KUYRUK_KEY='crm_drive_klasor_kuyruk';
+function driveKuyrukOku(){ try{ return JSON.parse(localStorage.getItem(DRIVE_KUYRUK_KEY)||'[]'); }catch(e){ return []; } }
+function driveKuyrukYaz(l){ localStorage.setItem(DRIVE_KUYRUK_KEY,JSON.stringify(l)); }
+// Yeni müşteri kaydında klasör adı kuyruğa alınır; klasör Drive izni verildiğinde açılır.
+function driveKuyrukEkle(m){
+ if(!m) return;
+ const ad=((m.musteriNo||'')+' '+(m.ad||'')).trim();
+ if(!ad) return;
+ const q=driveKuyrukOku();
+ if(!q.includes(ad)){ q.push(ad); driveKuyrukYaz(q); }
+}
+async function driveKuyrukIsle(button){
+ const q=driveKuyrukOku();
+ if(!q.length){ showToast('Bekleyen klasör yok','green'); return; }
+ button.disabled=true;
+ const kalan=[];
+ try{
+  for(const ad of q){
+   try{ await driveMusteriKlasoru(ad); }catch(e){ kalan.push(ad); }
+  }
+ }finally{
+  driveKuyrukYaz(kalan);
+  button.disabled=false;
+ }
+ const tamam=q.length-kalan.length;
+ showToast(tamam+' klasör hazır'+(kalan.length?', '+kalan.length+' klasör bekliyor':''),kalan.length?'red':'green');
 }
 async function ectDriveYukle(button){
  const c=contracts.find(x=>String(x.id)===String(editingContractId));
