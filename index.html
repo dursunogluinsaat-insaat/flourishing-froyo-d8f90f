@@ -3875,9 +3875,9 @@ function renderCustomers(){
        grid.innerHTML=KATEGORILER.map(k=>{
         const n=kategoriMusterileri(list,k).length;
         return '<div onclick="musteriKategoriSec(\''+k.ad+'\')" style="'+kartStil+'">'+
-         '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><i class="ti ti-folder-filled" style="color:'+k.renk+';font-size:20px"></i>'+
-         '<span style="font-size:12px;color:#5f6368;font-weight:700">'+n+'</span></div>'+
-         '<div style="font-weight:600;font-size:13px;margin-top:4px">'+esc(k.ad)+'</div></div>';
+         '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><i class="ti ti-folder-filled" style="color:'+k.renk+';font-size:28px"></i>'+
+         '<span style="font-size:14px;color:#5f6368;font-weight:700">'+n+'</span></div>'+
+         '<div style="font-weight:600;font-size:16px;margin-top:6px">'+esc(k.ad)+'</div></div>';
        }).join('');
        return;
       }
@@ -3886,9 +3886,9 @@ function renderCustomers(){
       const ustBar='<div style="grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:13px"><button onclick="musteriKategoriSec(null)" style="padding:4px 10px;font-size:12px"><i class="ti ti-arrow-left"></i> Kategoriler</button><b style="color:#1F4E79">'+esc(kat.ad)+'</b><span style="color:#7a8a99">('+alt.length+')</span></div>';
       grid.innerHTML=ustBar+(alt.length?alt.map(c=>
         '<div onclick="musteriKlasorAc(\''+esc(String(c.id))+'\')" style="'+kartStil+'">'+
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><i class="ti ti-folder-filled" style="color:'+kat.renk+';font-size:20px"></i>'+
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><i class="ti ti-folder-filled" style="color:'+kat.renk+';font-size:28px"></i>'+
         '<span style="font-size:11px;color:#1A5276;font-weight:700">'+esc(c.musteriNo||'')+'</span></div>'+
-        '<div style="font-weight:600;font-size:13px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(c.ad||'')+'">'+esc(c.ad||'-')+'</div>'+
+        '<div style="font-weight:600;font-size:14px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(c.ad||'')+'">'+esc(c.ad||'-')+'</div>'+
         '<div style="font-size:12px;color:#5f6368;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(c.tel||'')+'</div></div>'
       ).join(''):'<div style="color:#aaa;padding:1.5rem">Bu kategoride müşteri yok</div>');
       return;
