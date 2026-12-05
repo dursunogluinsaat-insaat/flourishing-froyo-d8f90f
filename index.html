@@ -1306,6 +1306,7 @@ tr:hover td{background:#F4F9FC}
           <div class="full"><label>Not</label><textarea id="ectNot" rows="2"></textarea></div>
         </div>
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="primary" onclick="saveContractEdit()"><i class="ti ti-check"></i> Değişiklikleri Kaydet</button><button onclick="cancelContractEdit()">İptal</button><button id="ectBankaFormBtn" class="hidden" onclick="bankaFormuDoldur(editingContractId)"><i class="ti ti-file-text"></i> Banka formu</button></div>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center"><input type="file" id="ectDosya" multiple style="width:auto;font-size:12px"><button onclick="ectDriveYukle(this)"><i class="ti ti-cloud-upload"></i> Drive'a yükle</button></div>
       </div>
 
       <div class="card" style="padding:0;overflow:hidden">
@@ -7773,6 +7774,87 @@ function bankaYazdirKart(b){
  const w=window.open('','_blank');
  if(!w){showToast('Açılır pencere engellendi. Tarayıcı ayarlarından izin verin.','red');return;}
  w.document.write(html);w.document.close();
+}
+/* ============ DRIVE — MÜŞTERİ DOSYALARI ============ */
+const DRIVE_CLIENT_ID='506593684457-l1pio7rgr21151srm5prchmjva0o48li.apps.googleusercontent.com';
+const DRIVE_ROOT_ID='1K552YML6xwXyIktHkW9cT8y6fXcR5PDD';
+let _driveToken=null,_driveExp=0;
+function driveGisYukle(){
+ return new Promise((res,rej)=>{
+  if(window.google&&google.accounts&&google.accounts.oauth2) return res();
+  const s=document.createElement('script');
+  s.src='https://accounts.google.com/gsi/client';
+  s.onload=()=>res();
+  s.onerror=()=>rej(new Error('Google giriş betiği yüklenemedi'));
+  document.head.appendChild(s);
+ });
+}
+async function driveToken(){
+ if(_driveToken&&Date.now()<_driveExp) return _driveToken;
+ await driveGisYukle();
+ return new Promise((res,rej)=>{
+  const c=google.accounts.oauth2.initTokenClient({
+   client_id:DRIVE_CLIENT_ID,
+   scope:'https://www.googleapis.com/auth/drive.file',
+   callback:r=>{
+    if(r.error) return rej(new Error(r.error));
+    _driveToken=r.access_token;
+    _driveExp=Date.now()+(Number(r.expires_in)-60)*1000;
+    res(_driveToken);
+   }
+  });
+  c.requestAccessToken({prompt:''});
+ });
+}
+async function driveApi(url,opts){
+ opts=opts||{};
+ const t=await driveToken();
+ const r=await fetch(url,Object.assign({},opts,{headers:Object.assign({Authorization:'Bearer '+t},opts.headers||{})}));
+ if(!r.ok) throw new Error('Drive hatası '+r.status);
+ return r.json();
+}
+async function driveMusteriKlasoru(ad){
+ const esc2=ad.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+ const q=encodeURIComponent("name='"+esc2+"' and '"+DRIVE_ROOT_ID+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false");
+ const d=await driveApi('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id)');
+ if(d.files&&d.files[0]) return d.files[0].id;
+ const k=await driveApi('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:ad,mimeType:'application/vnd.google-apps.folder',parents:[DRIVE_ROOT_ID]})});
+ return k.id;
+}
+async function driveDosyaYukle(klasorAd,file){
+ const fid=await driveMusteriKlasoru(klasorAd);
+ const boundary='crm'+Date.now();
+ const meta=JSON.stringify({name:file.name,parents:[fid]});
+ const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+boundary+'\r\nContent-Type: '+(file.type||'application/octet-stream')+'\r\n\r\n',file,'\r\n--'+boundary+'--']);
+ const t=await driveToken();
+ const r=await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,size',{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'multipart/related; boundary='+boundary},body:body});
+ if(!r.ok) throw new Error('Yükleme hatası '+r.status);
+ const d=await r.json();
+ if(String(d.size)!==String(file.size)) throw new Error('Boyut doğrulanamadı: '+file.name);
+ return d;
+}
+async function ectDriveYukle(button){
+ const c=contracts.find(x=>String(x.id)===String(editingContractId));
+ if(!c){showToast('Önce bir müşteri takip kaydı açın','red');return;}
+ const input=document.getElementById('ectDosya');
+ const files=input&&input.files?Array.from(input.files):[];
+ if(!files.length){showToast('Yüklenecek dosya seçin','red');return;}
+ const klasorAd=((c.musteriNo||'')+' '+(c.musteri||'')).trim();
+ if(!klasorAd){showToast('Müşteri adı eksik, klasör açılamadı','red');return;}
+ button.disabled=true;
+ let ok=0;
+ try{
+  for(const f of files){
+   await driveDosyaYukle(klasorAd,f);
+   ok++;
+  }
+  showToast(ok+' dosya Drive\'a yüklendi ('+klasorAd+')','green');
+  input.value='';
+ }catch(e){
+  showToast('Yükleme durdu ('+ok+'/'+files.length+' tamam): '+(e.message||''),'red');
+ }finally{
+  button.disabled=false;
+ }
 }
 function bankaEpostaTaslagi(b){
  const to=prompt('Bankanın e-posta adresi:');
