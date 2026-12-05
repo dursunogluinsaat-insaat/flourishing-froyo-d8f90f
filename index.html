@@ -1305,7 +1305,7 @@ tr:hover td{background:#F4F9FC}
           <div><label>Oluşturma Tarihi</label><input id="ectOlusTarih" type="date"></div>
           <div class="full"><label>Not</label><textarea id="ectNot" rows="2"></textarea></div>
         </div>
-        <div style="display:flex;gap:8px;margin-top:10px"><button class="primary" onclick="saveContractEdit()"><i class="ti ti-check"></i> Değişiklikleri Kaydet</button><button onclick="cancelContractEdit()">İptal</button></div>
+        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="primary" onclick="saveContractEdit()"><i class="ti ti-check"></i> Değişiklikleri Kaydet</button><button onclick="cancelContractEdit()">İptal</button><button id="ectBankaFormBtn" class="hidden" onclick="bankaFormuDoldur(editingContractId)"><i class="ti ti-file-text"></i> Banka formu</button></div>
       </div>
 
       <div class="card" style="padding:0;overflow:hidden">
@@ -4899,6 +4899,7 @@ function editContractFromTracking(id){
   if(!canEditContract(contracts.find(x=>String(x.id)===String(id)))){showToast('Bu kaydı düzenleme yetkiniz yok (yalnızca görüntüleme)','red');return;}
   document.getElementById('addTrackingForm')?.classList.add('hidden');
   editContract(id);
+  { const _c=contracts.find(x=>String(x.id)===String(id)); const _b=document.getElementById('ectBankaFormBtn'); if(_b) _b.classList.toggle('hidden', !(_c&&_c.kredi&&_c.sonuc!=='Tamamlandı')); }
   const ef=document.getElementById('editTrackingForm');
   if(!ef) return;
   ef.classList.remove('hidden');
@@ -7715,7 +7716,7 @@ function bankaYazdir(b){
  const alindi=b.olusturuldu?.toDate?b.olusturuldu.toDate().toLocaleString('tr-TR'):'-';
  const satir=(k,v)=>'<tr><th>'+bankaEscape(k)+'</th><td>'+bankaEscape(v||'-')+'</td></tr>';
  const satirlar=[
-  satir('Ad soyad',b.adSoyad),satir('T.C. kimlik no',b.tcNo),satir('Telefon',b.tel),satir('E-posta',b.eposta),satir('Adres',b.adres),
+  satir('Firma',b.firma),satir('Ad soyad',b.adSoyad),satir('T.C. kimlik no',b.tcNo),satir('Telefon',b.tel),satir('E-posta',b.eposta),satir('Adres',b.adres),
   satir('Satış bedeli',tl(b.satisTutari)),satir('Peşinat',tl(b.pesinat)),satir('Kredi tutarı',tl(b.krediTutari)),satir('Kredi vadesi',b.krediVadesiAy?b.krediVadesiAy+' ay':'-'),
   satir('Kefil ad soyad',b.kefilAdSoyad),satir('Kefil T.C. kimlik no',b.kefilTcNo),satir('Kefil telefon',b.kefilTel),
   satir('Müşteri açık rızası',b.rizaMusteri?'Verildi':'Verilmedi'),satir('Kefil açık rızası',b.kefilAdSoyad?(b.rizaKefil?'Verildi':'Verilmedi'):'Kefil yok'),
@@ -7733,12 +7734,13 @@ function bankaEpostaTaslagi(b){
  const govde=[
   'Merhaba,','',
   'Ekte kredi başvuru formu (PDF) bulunmaktadır.','',
-  'Ad soyad: '+(b.adSoyad||'-'),
+  'Firma: '+(b.firma||'-'),
+  'Müşteri ad soyad: '+(b.adSoyad||'-'),
   'Satış bedeli: '+(b.satisTutari!=null?Number(b.satisTutari).toLocaleString('tr-TR')+' TL':'-'),
   'Kredi tutarı: '+(b.krediTutari!=null?Number(b.krediTutari).toLocaleString('tr-TR')+' TL':'-'),
   'Vade: '+(b.krediVadesiAy?b.krediVadesiAy+' ay':'-'),'',
   'T.C. kimlik no ve iletişim bilgileri e-postada yer almaz; ekteki belgededir.','',
-  'Dursunoğlu Yapı'
+  (b.firma||'Dursunoğlu İnşaat Elektrik Malzemeleri San. ve Tic. Ltd. Şti.')
  ].join('\n');
  location.href='mailto:'+encodeURIComponent(to.trim())+'?subject='+encodeURIComponent(konu)+'&body='+encodeURIComponent(govde);
 }
@@ -7756,25 +7758,40 @@ function bankaFormuDoldur(id){
  modal.id='bankaFormModal';
  modal.className='modal-overlay';
  modal.innerHTML='<div class="modal-box" style="max-width:580px">'+
-  '<div class="modal-title"><i class="ti ti-file-text"></i> Banka Kredi Başvuru Formu</div>'+
-  '<p style="font-size:13px;color:#555">Satış sözleşmesinden dolduruldu. Eksik alanları tamamlayıp yazdırın.</p>'+
-  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+
+  '<style>#bankaFormModal .bf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px}#bankaFormModal .bf-grid label{font-size:11px;color:#555;margin:0;display:flex;flex-direction:column;gap:2px}#bankaFormModal .bf-grid input{padding:5px 7px;font-size:13px;height:30px}#bankaFormModal .bf-h{font-size:11px;font-weight:600;color:#1F4E79;text-transform:uppercase;letter-spacing:.03em;margin:8px 0 4px}#bankaFormModal .bf-span2{grid-column:span 2}#bankaFormModal .bf-span3{grid-column:1/-1}</style>'+
+  '<div class="modal-title" style="font-size:15px;margin-bottom:2px"><i class="ti ti-file-text"></i> Banka Kredi Başvuru Formu</div>'+
+  '<p style="font-size:11px;color:#777;margin:0 0 4px">Satış sözleşmesinden dolduruldu. Eksikleri tamamlayıp yazdırın.</p>'+
+  '<div class="bf-h">Firma</div>'+
+  '<div class="bf-grid">'+
+   '<label class="bf-span3">Firma unvanı<input id="bfFirma" value="Dursunoğlu İnşaat Elektrik Malzemeleri San. ve Tic. Ltd. Şti."></label>'+
+  '</div>'+
+  '<div class="bf-h">Müşteri</div>'+
+  '<div class="bf-grid">'+
    '<label>Ad soyad<input id="bfAd" value="'+esc(taban.adSoyad)+'"></label>'+
    '<label>T.C. kimlik no<input id="bfTc" maxlength="11" value="'+esc(taban.tcNo)+'"></label>'+
    '<label>Telefon<input id="bfTel" value="'+esc(taban.tel)+'"></label>'+
    '<label>E-posta<input id="bfEposta"></label>'+
-   '<label style="grid-column:1/-1">Adres<input id="bfAdres" value="'+esc(taban.adres)+'"></label>'+
+   '<label class="bf-span2">Adres<input id="bfAdres" value="'+esc(taban.adres)+'"></label>'+
+  '</div>'+
+  '<div class="bf-h">Kredi</div>'+
+  '<div class="bf-grid">'+
    '<label>Satış bedeli (TL)<input id="bfSatis" type="number" value="'+taban.satisTutari+'"></label>'+
    '<label>Peşinat (TL)<input id="bfPesinat" type="number" value="'+taban.pesinat+'"></label>'+
    '<label>Kredi tutarı (TL)<input id="bfKredi" type="number" value="'+taban.krediTutari+'"></label>'+
    '<label>Kredi vadesi (ay)<input id="bfVade" type="number" min="1" max="120"></label>'+
-   '<label>Kefil ad soyad<input id="bfKefilAd"></label>'+
-   '<label>Kefil T.C. kimlik no<input id="bfKefilTc" maxlength="11"></label>'+
-   '<label>Kefil telefon<input id="bfKefilTel"></label>'+
   '</div>'+
-  '<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px"><input type="checkbox" id="bfRiza" style="width:auto;margin-top:3px"> Müşterinin açık rızası alındı ve imzalı belge saklanıyor</label>'+
-  '<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px"><input type="checkbox" id="bfKefilRiza" style="width:auto;margin-top:3px"> Kefilin açık rızası alındı (kefil varsa)</label>'+
-  '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">'+
+  '<div class="bf-h">Kefil (varsa)</div>'+
+  '<div class="bf-grid">'+
+   '<label>Ad soyad<input id="bfKefilAd"></label>'+
+   '<label>T.C. kimlik no<input id="bfKefilTc" maxlength="11"></label>'+
+   '<label>Telefon<input id="bfKefilTel"></label>'+
+  '</div>'+
+  '<div class="bf-h">Açık rıza</div>'+
+  '<div style="display:flex;flex-direction:column;gap:3px;font-size:12px">'+
+  '<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="bfRiza" style="width:auto"> Müşteri açık rızası alındı, imzalı belge saklanıyor</label>'+
+  '<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="bfKefilRiza" style="width:auto"> Kefil açık rızası alındı (kefil varsa)</label>'+
+  '</div>'+
+  '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+
    '<button class="primary" id="bfYazdir"><i class="ti ti-printer"></i> Yazdır / PDF</button>'+
    '<button id="bfEpostaBtn"><i class="ti ti-mail"></i> Bankaya e-posta taslağı</button>'+
    '<button onclick="document.getElementById(\'bankaFormModal\').remove()">Kapat</button>'+
@@ -7783,7 +7800,7 @@ function bankaFormuDoldur(id){
  const v=id=>document.getElementById(id).value.trim();
  const num=id=>{const x=v(id);return x===''?null:Number(x);};
  const topla=()=>({
-  adSoyad:v('bfAd'),tcNo:v('bfTc'),tel:v('bfTel'),eposta:v('bfEposta'),adres:v('bfAdres'),
+  firma:v('bfFirma'),adSoyad:v('bfAd'),tcNo:v('bfTc'),tel:v('bfTel'),eposta:v('bfEposta'),adres:v('bfAdres'),
   satisTutari:num('bfSatis'),pesinat:num('bfPesinat'),krediTutari:num('bfKredi'),krediVadesiAy:num('bfVade'),
   kefilAdSoyad:v('bfKefilAd'),kefilTcNo:v('bfKefilTc'),kefilTel:v('bfKefilTel'),
   rizaMusteri:document.getElementById('bfRiza').checked,
