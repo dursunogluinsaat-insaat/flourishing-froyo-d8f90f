@@ -7939,6 +7939,116 @@ function bankaFormuDoldur(id){
  if(!c)return;
  const bid=c.sozlesmeBelgeId!=null?c.sozlesmeBelgeId:(Number(c.id)>=5000000000?Number(c.id)-5000000000:null);
  const belge=bid!=null?sozlesmeBelgeleri.find(x=>String(x.id)===String(bid)):null;
+ const satis=Number(c.satisFiyat)||0;
+ const kredi=Number(c.kredi)||0;
+ const g=v=>v==null||v===''?'':esc(String(v));
+ const tl=n=>isFinite(n)?Number(n).toLocaleString('tr-TR')+' TL':'-';
+ document.getElementById('bankaFormModal')?.remove();
+ const modal=document.createElement('div');
+ modal.id='bankaFormModal';
+ modal.className='modal-overlay';
+ modal.innerHTML=`
+<style>
+#bankaFormModal .bfk{max-width:780px;padding:0;overflow:hidden;border-radius:12px}
+#bankaFormModal .bfk-head{background:linear-gradient(135deg,#1F4E79,#2E75B6);color:#fff;padding:12px 16px}
+#bankaFormModal .bfk-head h3{margin:0;font-size:15px;font-weight:700}
+#bankaFormModal .bfk-head small{opacity:.85;font-size:11px}
+#bankaFormModal .bfk-body{padding:10px 16px 12px}
+#bankaFormModal .bfk-sec{font-size:10.5px;font-weight:700;color:#fff;background:#5B7C99;padding:3px 8px;border-radius:4px;margin:10px 0 6px;letter-spacing:.04em;text-transform:uppercase}
+#bankaFormModal .bfk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 8px}
+#bankaFormModal .bfk-grid label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:#44546A;margin:0}
+#bankaFormModal .bfk-grid input{height:28px;padding:4px 7px;font-size:12px;border:1px solid #BDD7EE;border-radius:4px;background:#F7FBFF;width:100%;box-sizing:border-box}
+#bankaFormModal .bfk-grid input[readonly]{background:#EEF2F6;color:#1F4E79;font-weight:600}
+#bankaFormModal .s2{grid-column:span 2}
+#bankaFormModal .s4{grid-column:span 4}
+#bankaFormModal .bfk-kartlar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+#bankaFormModal .bfk-kart{border-radius:6px;padding:7px 10px;background:#EAF3FB;border:1px solid #BDD7EE}
+#bankaFormModal .bfk-kart b{display:block;font-size:10.5px;color:#1F4E79;font-weight:600}
+#bankaFormModal .bfk-kart span{font-size:15px;font-weight:700;color:#1F4E79}
+#bankaFormModal .bfk-kart.warn{background:#FDECEA;border-color:#E6A09A}
+#bankaFormModal .bfk-kart.warn span,#bankaFormModal .bfk-kart.warn b{color:#B03A2E}
+#bankaFormModal .bfk-kart.ok{background:#E9F7EF;border-color:#A9DFBF}
+#bankaFormModal .bfk-kart.ok span,#bankaFormModal .bfk-kart.ok b{color:#1E8449}
+#bankaFormModal .bfk-riza{display:flex;flex-direction:column;gap:4px;font-size:12px;margin-top:4px;color:#44546A}
+#bankaFormModal .bfk-foot{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding:10px 16px;background:#F4F6F8;border-top:1px solid #DDE3EA}
+#bankaFormModal .bfk-foot button{font-size:12px;padding:6px 12px}
+</style>
+<div class="modal-box bfk">
+ <div class="bfk-head"><h3>Müşteri Kredi Talep Formu</h3><small>Satış sözleşmesinden dolduruldu · Tutarlar otomatik hesaplanır</small></div>
+ <div class="bfk-body">
+  <div class="bfk-sec">Firma</div>
+  <div class="bfk-grid"><label class="s4">Firma unvanı<input id="bfFirma" value="Dursunoğlu İnşaat Gayrimenkul"></label></div>
+  <div class="bfk-sec">Müşteri</div>
+  <div class="bfk-grid">
+   <label class="s2">Ad soyad<input id="bfAd" value="${g(c.musteri)}"></label>
+   <label>T.C. kimlik no<input id="bfTc" maxlength="11" value="${g(belge?.t2Tc)}"></label>
+   <label>Telefon<input id="bfTel" value="${g(c.tel)}"></label>
+   <label class="s2">E-posta<input id="bfEposta"></label>
+   <label class="s2">Adres<input id="bfAdres" value="${g(belge?.t2Adres)}"></label>
+  </div>
+  <div class="bfk-sec">Kredi</div>
+  <div class="bfk-grid">
+   <label>Satış bedeli (TL)<input id="bfSatis" type="number" value="${satis||''}"></label>
+   <label>Talep edilen kredi (TL)<input id="bfKredi" type="number" value="${kredi||''}"></label>
+   <label>Peşinat (otomatik)<input id="bfPesinat" readonly></label>
+   <label>Kredi vadesi (ay)<input id="bfVade" type="number" min="1" max="120"></label>
+  </div>
+  <div class="bfk-kartlar">
+   <div class="bfk-kart"><b>Kredi tavanı (%80)</b><span id="bfTavan">-</span></div>
+   <div class="bfk-kart" id="bfDurumKart"><b>Kredi durumu</b><span id="bfDurum">-</span></div>
+   <div class="bfk-kart"><b>Peşinat</b><span id="bfPesKart">-</span></div>
+  </div>
+  <div class="bfk-sec">Kefil (varsa)</div>
+  <div class="bfk-grid">
+   <label class="s2">Ad soyad<input id="bfKefilAd"></label>
+   <label>T.C. kimlik no<input id="bfKefilTc" maxlength="11"></label>
+   <label>Telefon<input id="bfKefilTel"></label>
+  </div>
+  <div class="bfk-sec">Açık rıza</div>
+  <div class="bfk-riza">
+   <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="bfRiza" style="width:auto"> Müşteri açık rızası alındı, imzalı belge saklanıyor</label>
+   <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="bfKefilRiza" style="width:auto"> Kefil açık rızası alındı (kefil varsa)</label>
+  </div>
+ </div>
+ <div class="bfk-foot">
+  <button class="primary" id="bfYazdir"><i class="ti ti-printer"></i> Yazdır / PDF</button>
+  <button id="bfEpostaBtn"><i class="ti ti-mail"></i> Bankaya e-posta taslağı</button>
+  <button onclick="document.getElementById('bankaFormModal').remove()">Kapat</button>
+ </div>
+</div>`;
+ document.body.appendChild(modal);
+ const v=id=>document.getElementById(id).value.trim();
+ const num=id=>{const x=v(id);return x===''?null:Number(x);};
+ const hesapla=()=>{
+  const s=num('bfSatis')||0, k=num('bfKredi')||0;
+  const tavan=s*0.8, pes=Math.max(s-k,0);
+  document.getElementById('bfTavan').textContent=s?tl(tavan):'-';
+  document.getElementById('bfPesinat').value=s?pes:'';
+  document.getElementById('bfPesKart').textContent=s?tl(pes):'-';
+  const kart=document.getElementById('bfDurumKart');
+  if(!s||!k){ document.getElementById('bfDurum').textContent='-'; kart.className='bfk-kart'; }
+  else if(k<=tavan){ document.getElementById('bfDurum').textContent='Tavan içinde'; kart.className='bfk-kart ok'; }
+  else { document.getElementById('bfDurum').textContent='Tavanı aşıyor'; kart.className='bfk-kart warn'; }
+ };
+ ['bfSatis','bfKredi'].forEach(i=>document.getElementById(i).addEventListener('input',hesapla));
+ hesapla();
+ const topla=()=>({
+  firma:v('bfFirma'),adSoyad:v('bfAd'),tcNo:v('bfTc'),tel:v('bfTel'),eposta:v('bfEposta'),adres:v('bfAdres'),
+  satisTutari:num('bfSatis'),pesinat:num('bfPesinat'),krediTutari:num('bfKredi'),krediVadesiAy:num('bfVade'),
+  kefilAdSoyad:v('bfKefilAd'),kefilTcNo:v('bfKefilTc'),kefilTel:v('bfKefilTel'),
+  rizaMusteri:document.getElementById('bfRiza').checked,
+  rizaKefil:document.getElementById('bfKefilRiza').checked,
+  rizaMetniVersiyon:'banka-basvuru-v1',not:c.not||'',
+  ek:{saticiAd:belge?.t1Ad||'',saticiTc:belge?.t1Tc||'',saticiTel:belge?.t1Tel||'',il:belge?.il||'',ilce:belge?.ilce||'',mahalle:belge?.mahalle||'',mulkAdres:[belge?.mahalle,belge?.ilce,belge?.il].filter(Boolean).join(' / ')}
+ });
+ document.getElementById('bfYazdir').onclick=()=>bankaYazdirKart(topla());
+ document.getElementById('bfEpostaBtn').onclick=()=>bankaEpostaTaslagi(topla());
+}
+function bankaFormuDoldurEski(id){
+ const c=contracts.find(x=>String(x.id)===String(id));
+ if(!c)return;
+ const bid=c.sozlesmeBelgeId!=null?c.sozlesmeBelgeId:(Number(c.id)>=5000000000?Number(c.id)-5000000000:null);
+ const belge=bid!=null?sozlesmeBelgeleri.find(x=>String(x.id)===String(bid)):null;
  const taban={
   adSoyad:c.musteri||'',tcNo:belge?.t2Tc||'',tel:c.tel||'',adres:belge?.t2Adres||'',
   satisTutari:Number(c.satisFiyat)||'',pesinat:Number(c.kaparo)||'',krediTutari:Number(c.kredi)||'',not:c.not||''
