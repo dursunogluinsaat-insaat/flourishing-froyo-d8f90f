@@ -1289,6 +1289,7 @@ tr:hover td{background:#F4F9FC}
           <div><label>Takip Türü</label><select id="ectTur" onchange="ectKiraAlanlariGuncelle()"><option>Satış Sözleşmesi</option><option>Kira Sözleşmesi</option><option>Müşteri Takip Formu</option></select></div>
           <div><label>Müşteri</label><input id="ectMusteri"></div>
           <div><label>Telefon</label><input id="ectTel"></div>
+          <div><label>E-posta</label><input id="ectEmail" type="email"></div>
           <div><label>Mülk / İlan</label><input id="ectIlan"></div>
           <div><label>Satış / Kira Bedeli</label><input id="ectSatisFiyat"></div>
           <div><label>Komisyon</label><input id="ectKomisyon"></div>
@@ -4600,7 +4601,7 @@ function editContract(id){
   editingContractId = id;
   { const _af = document.getElementById('addContractForm'); if(_af) _af.classList.add('hidden'); }
   const fields = [
-    ['ectTur', c.tur],['ectLink', c.link],['ectMusteri', c.musteri],['ectTel', c.tel],
+    ['ectTur', c.tur],['ectLink', c.link],['ectMusteri', c.musteri],['ectTel', c.tel],['ectEmail', c.email||((customers.find(x=>x.ad===c.musteri)||{}).email)||''],
     ['ectIlan', c.ilan],['ectSatisFiyat', c.satisFiyat?formatFiyatDisplay(c.satisFiyat):''],
     ['ectKomisyon', c.komisyon?formatFiyatDisplay(c.komisyon):''],
     ['ectKaparo', c.kaparo?formatFiyatDisplay(c.kaparo):''],['ectKaparoYer', c.kaparoYer],
@@ -4628,6 +4629,7 @@ function saveContractEdit(){
   { const _lnk = document.getElementById('ectLink'); if(_lnk) c.link = _lnk.value.trim(); }
   c.musteri = musteri;
   c.tel = document.getElementById('ectTel').value;
+  c.email = document.getElementById('ectEmail').value.trim();
   c.ilan = document.getElementById('ectIlan').value.trim();
   c.satisFiyat = document.getElementById('ectSatisFiyat').value.replace(/[^\d]/g,'');
   c.komisyon = document.getElementById('ectKomisyon').value.replace(/[^\d]/g,'');
@@ -7989,7 +7991,7 @@ function bankaFormuDoldur(id){
    <label class="s2">Ad soyad<input id="bfAd" value="${g(c.musteri)}"></label>
    <label>T.C. kimlik no<input id="bfTc" maxlength="11" value="${g(belge?.t2Tc)}"></label>
    <label>Telefon<input id="bfTel" value="${g(c.tel)}"></label>
-   <label class="s2">E-posta<input id="bfEposta"></label>
+   <label class="s2">E-posta<input id="bfEposta" value="${g(c.email||((customers.find(x=>x.ad===c.musteri)||{}).email)||'')}"></label>
    <label class="s2">Adres<input id="bfAdres" value="${g(belge?.t2Adres)}"></label>
   </div>
   <div class="bfk-sec">Kredi</div>
