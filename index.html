@@ -1047,7 +1047,7 @@ tr:hover td{background:#F4F9FC}
           <div class="grid2">
             <div><label>E-posta</label><input type="email" id="cEmail" placeholder="musteri@email.com"/></div>
             <div><label>İlgi Türü</label>
-              <select id="cIlgi" onchange="tapuBlokGuncelle('c',true)"><option value="">Seçin</option><option>Alıcı</option><option>Satıcı</option><option>Kiracı</option><option>Kiraya Veren</option><option>Müteahhit</option><option>Emlakçı</option><option>Yatırımcı</option></select>
+              <select id="cIlgi" onchange="tapuBlokGuncelle('c',true)"><option value="">Seçin</option><option>Alıcı</option><option>Satıcı</option><option>Kiracı</option><option>Kiraya Veren</option><option>Müteahhit</option><option>Emlakçı</option><option>Yatırımcı</option><option>Danışman</option></select>
             </div>
           </div>
           <div class="grid2">
@@ -1140,7 +1140,7 @@ tr:hover td{background:#F4F9FC}
           <div class="grid2">
             <div><label>E-posta</label><input type="email" id="ecEmail" placeholder="musteri@email.com"/></div>
             <div><label>İlgi Türü</label>
-              <select id="ecIlgi" onchange="tapuBlokGuncelle('ec',true)"><option value="">Seçin</option><option>Alıcı</option><option>Satıcı</option><option>Kiracı</option><option>Kiraya Veren</option><option>Müteahhit</option><option>Emlakçı</option><option>Yatırımcı</option></select>
+              <select id="ecIlgi" onchange="tapuBlokGuncelle('ec',true)"><option value="">Seçin</option><option>Alıcı</option><option>Satıcı</option><option>Kiracı</option><option>Kiraya Veren</option><option>Müteahhit</option><option>Emlakçı</option><option>Yatırımcı</option><option>Danışman</option></select>
             </div>
           </div>
           <div class="grid2">
@@ -3833,6 +3833,22 @@ function addCustomer(){
   showToast('Müşteri eklendi','green');
 }
 
+let musteriKategori=null;
+const KATEGORILER=[
+ {ad:'Alıcılar',ilgi:['Alıcı'],renk:'#8AB4F8'},
+ {ad:'Satıcılar',ilgi:['Satıcı'],renk:'#F6AD55'},
+ {ad:'Kiracılar',ilgi:['Kiracı'],renk:'#81C995'},
+ {ad:'Kiraya Verenler',ilgi:['Kiraya Veren'],renk:'#B39DDB'},
+ {ad:'Emlakçılar',ilgi:['Emlakçı'],renk:'#4DB6AC'},
+ {ad:'Danışmanlar',ilgi:['Danışman'],renk:'#90A4AE'},
+ {ad:'Diğer',ilgi:null,renk:'#BDBDBD'}
+];
+function kategoriMusterileri(list,k){
+ if(k.ilgi) return list.filter(c=>k.ilgi.includes(c.ilgi));
+ const digerIlgiler=KATEGORILER.filter(x=>x.ilgi).flatMap(x=>x.ilgi);
+ return list.filter(c=>!digerIlgiler.includes(c.ilgi));
+}
+function musteriKategoriSec(ad){ musteriKategori=ad; renderCustomers(); }
 function renderCustomers(){
   if(typeof window.refreshContractCustomers==='function') window.refreshContractCustomers();
   const isAdmin=currentUser.role==='admin';
@@ -3854,13 +3870,27 @@ function renderCustomers(){
     if(gorunum==='klasor'){
       kartEl.style.display='none';
       grid.style.display='grid';
-      grid.innerHTML=list.length?list.map(c=>
-        '<div onclick="musteriKlasorAc(\''+esc(String(c.id))+'\')" style="cursor:pointer;border:1px solid #e0e0e0;border-radius:10px;padding:10px 12px;background:#fff;min-width:0">'+
-        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><i class="ti ti-folder-filled" style="color:#8AB4F8;font-size:28px"></i>'+
+      const kartStil='border:1px solid #e0e0e0;border-radius:10px;padding:10px 12px;background:#fff;min-width:0;cursor:pointer';
+      if(!musteriKategori){
+       grid.innerHTML=KATEGORILER.map(k=>{
+        const n=kategoriMusterileri(list,k).length;
+        return '<div onclick="musteriKategoriSec(\''+k.ad+'\')" style="'+kartStil+'">'+
+         '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><i class="ti ti-folder-filled" style="color:'+k.renk+';font-size:28px"></i>'+
+         '<span style="font-size:12px;color:#5f6368;font-weight:700">'+n+'</span></div>'+
+         '<div style="font-weight:600;font-size:14px;margin-top:6px">'+esc(k.ad)+'</div></div>';
+       }).join('');
+       return;
+      }
+      const kat=KATEGORILER.find(k=>k.ad===musteriKategori)||KATEGORILER[0];
+      const alt=kategoriMusterileri(list,kat);
+      const ustBar='<div style="grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:13px"><button onclick="musteriKategoriSec(null)" style="padding:4px 10px;font-size:12px"><i class="ti ti-arrow-left"></i> Kategoriler</button><b style="color:#1F4E79">'+esc(kat.ad)+'</b><span style="color:#7a8a99">('+alt.length+')</span></div>';
+      grid.innerHTML=ustBar+(alt.length?alt.map(c=>
+        '<div onclick="musteriKlasorAc(\''+esc(String(c.id))+'\')" style="'+kartStil+'">'+
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><i class="ti ti-folder-filled" style="color:'+kat.renk+';font-size:28px"></i>'+
         '<span style="font-size:11px;color:#1A5276;font-weight:700">'+esc(c.musteriNo||'')+'</span></div>'+
         '<div style="font-weight:600;font-size:14px;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(c.ad||'')+'">'+esc(c.ad||'-')+'</div>'+
-        '<div style="font-size:12px;color:#5f6368;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc([c.ilgi,c.tel].filter(Boolean).join(' · '))+'</div></div>'
-      ).join(''):'<div style="color:#aaa;padding:1.5rem">Müşteri bulunamadı</div>';
+        '<div style="font-size:12px;color:#5f6368;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(c.tel||'')+'</div></div>'
+      ).join(''):'<div style="color:#aaa;padding:1.5rem">Bu kategoride müşteri yok</div>');
       return;
     }
     kartEl.style.display='';
