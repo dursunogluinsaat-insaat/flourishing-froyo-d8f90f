@@ -5111,7 +5111,7 @@ function renderSales(){
     <td style="white-space:nowrap">${c.kaparo?formatFiyatDisplay(c.kaparo):'-'}</td>
     <td>${c.kaparoYer?`<span class="badge badge-purple">${esc(c.kaparoYer)}</span>`:'-'}</td>
     <td style="white-space:nowrap">${c.kredi?formatFiyatDisplay(c.kredi):'-'}</td>
-    <td style="font-size:12px">${esc(c.banka||'-')}${c.kredi?`<br><button onclick="event.stopPropagation();bankaFormuDoldur('${c.id}')" style="font-size:11px;padding:3px 7px;margin-top:4px;color:#1A5276;white-space:nowrap"><i class="ti ti-file-text"></i> Banka formu</button>`:''}</td>
+    <td style="font-size:12px">${esc(c.banka||'-')}${c.kredi&&c.sonuc!=='Tamamlandı'?`<br><button onclick="event.stopPropagation();bankaFormuDoldur('${c.id}')" style="font-size:11px;padding:3px 7px;margin-top:4px;color:#1A5276;white-space:nowrap"><i class="ti ti-file-text"></i> Banka formu</button>`:''}</td>
     <td>${c.krediDurum?`<span class="badge ${krediColors[c.krediDurum]||'badge-gray'}" style="font-size:11px">${esc(c.krediDurum)}</span>`:'-'}</td>
     <td>${c.experDustu?`<span class="badge ${c.experDustu==='Evet'?'badge-green':c.experDustu==='Hayır'?'badge-gray':'badge-amber'}" style="font-size:11px">${esc(c.experDustu)}</span>`:'-'}</td>
     <td>${c.sonuc?`<span class="badge ${sonucColors[c.sonuc]||'badge-gray'}">${esc(c.sonuc)}</span>`:'-'}</td>
