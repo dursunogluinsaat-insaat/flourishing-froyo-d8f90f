@@ -8014,6 +8014,7 @@ function bankaFormuDoldur(id){
  <div class="bfk-foot">
   <button class="primary" id="bfYazdir"><i class="ti ti-printer"></i> Yazdır / PDF</button>
   <button id="bfEpostaBtn"><i class="ti ti-mail"></i> Bankaya e-posta taslağı</button>
+  <button id="bfRizaBtn"><i class="ti ti-file-text"></i> Açık rıza metni</button>
   <button onclick="document.getElementById('bankaFormModal').remove()">Kapat</button>
  </div>
 </div>`;
@@ -8044,6 +8045,40 @@ function bankaFormuDoldur(id){
  });
  document.getElementById('bfYazdir').onclick=()=>bankaYazdirKart(topla());
  document.getElementById('bfEpostaBtn').onclick=()=>bankaEpostaTaslagi(topla());
+ document.getElementById('bfRizaBtn').onclick=()=>bankaRizaYazdir(topla());
+}
+function bankaRizaYazdir(b){
+ const e=bankaEscape;
+ const tarih=new Date().toLocaleDateString('tr-TR');
+ const ad=e(b.adSoyad||''), tc=e(b.tcNo||''), tel=e(b.tel||'');
+ const imza=(baslik,isim,tcNo)=>'<div class="imza"><div class="ad">'+baslik+': '+isim+'</div><div>T.C. kimlik no: '+tcNo+'</div><div>Tarih: '+e(tarih)+'</div><div class="cz">İmza</div></div>';
+ const imzalar=imza('Müşteri',ad,tc)+(b.kefilAdSoyad?imza('Birleştirilecek kişi',e(b.kefilAdSoyad),e(b.kefilTcNo||'')):'');
+ const html='<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Açık Rıza Metni - '+ad+'</title><style>'+
+  '@page{size:A4 portrait;margin:18mm}body{font:13px Arial,sans-serif;color:#222;margin:0;line-height:1.55}'+
+  '.hd{border-bottom:2px solid #1F4E79;padding-bottom:6px;margin-bottom:14px;text-align:center}.hd h1{font-size:16px;margin:0;color:#1F4E79}'+
+  'h2{font-size:15px;text-align:center;color:#1F4E79;margin:0 0 14px}p{margin:0 0 9px;text-align:justify}'+
+  'ol{margin:0 0 9px 18px;padding:0}li{margin-bottom:5px;text-align:justify}'+
+  '.imza{margin-top:34px;display:inline-block;width:44%;vertical-align:top;margin-right:4%}.imza .ad{font-weight:bold;margin-bottom:4px}'+
+  '.cz{margin-top:44px;border-top:1px solid #444;padding-top:4px;text-align:center}'+
+  '.np{position:fixed;top:0;left:0;right:0;background:#1F4E79;padding:8px;text-align:center}.np button{font:14px Arial;padding:6px 16px;cursor:pointer}@media print{.np{display:none}}'+
+  '</style></head><body><div class="np"><button onclick="window.print()">Yazdır / PDF</button></div>'+
+  '<div class="hd"><h1>DURSUNOĞLU İNŞAAT &amp; GAYRİMENKUL SAN VE TİC LTD ŞTİ</h1></div>'+
+  '<h2>AÇIK RIZA BEYANI</h2>'+
+  '<p>Dursunoğlu İnşaat Gayrimenkul (bundan sonra “Firma” olarak anılacaktır) tarafından yürütülecek gayrimenkul kredisi başvurusu kapsamında, aşağıda belirtilen kişisel verilerimin işlenmesine ilişkin aydınlatma metnini okuduğumu ve anladığımı beyan ederim.</p>'+
+  '<p>Aşağıdaki amaçlarla kişisel verilerimin işlenmesine ve paylaşılmasına <b>açık rızam</b> ile onay veriyorum:</p>'+
+  '<ol>'+
+  '<li>Ad soyad, T.C. kimlik numarası, iletişim bilgileri, adres ile satış ve kredi bilgilerimin kredi başvurumun hazırlanması ve değerlendirilmesi amacıyla kullanılması,</li>'+
+  '<li>Kredi başvurum kapsamında kredi kuruluşlarınca gerekli görülen risk sorgulamasının (KKB / Findeks dahil) yapılması,</li>'+
+  '<li>Başvurunun iletileceği banka ve finans kuruluşları ile bu bilgilerin paylaşılması,</li>'+
+  '<li>Bu bilgilerin yasal saklama süreleri boyunca saklanması.</li>'+
+  '</ol>'+
+  '<p>Bu rızamı istediğim zaman geri alabileceğimi; Kişisel Verilerin Korunması Kanunu’nun 11. maddesi kapsamındaki haklarımı Firma’ya yazılı olarak başvurarak kullanabileceğimi biliyorum. Rıza vermem zorunlu değildir; ancak vermezsem kredi başvurumun yapılamayabileceğini anlıyorum.</p>'+
+  '<p>Telefon: '+tel+'</p>'+
+  '<div>'+imzalar+'</div>'+
+  '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},400);};<\/script></body></html>';
+ const w=window.open('','_blank','width=860,height=1000,left=120,top=40');
+ if(!w){showToast('Açılır pencere engellendi. Tarayıcı ayarlarından izin verin.','red');return;}
+ w.document.write(html);w.document.close();
 }
 function bankaFormuDoldurEski(id){
  const c=contracts.find(x=>String(x.id)===String(id));
