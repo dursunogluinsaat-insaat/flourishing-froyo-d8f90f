@@ -8007,6 +8007,7 @@ async function musteriKlasorAc(id){
  const m=document.createElement('div');
  m.id='klasorModal';
  m.dataset.ad=ad;
+ m.dataset.cid=String(c.id);
  m.style.cssText='position:fixed;inset:0;background:rgba(15,30,45,.45);display:flex;align-items:center;justify-content:center;z-index:9000;padding:16px';
  m.innerHTML='<div style="background:#fff;border-radius:12px;max-width:860px;width:100%;max-height:88vh;overflow:auto;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.25)">'+
   '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><div style="font-size:16px;font-weight:700;color:#1F4E79"><i class="ti ti-folder"></i> '+esc(ad)+'</div>'+
@@ -8045,7 +8046,11 @@ function klasorSekmeSec(s){
 async function klasorIcerikYenile(ad){
  const box=document.getElementById('klasorIcerik');
  if(!box) return;
- const secili=KLASOR_SEKMELER.includes(box.dataset.sekme)?box.dataset.sekme:'Belgeler';
+ const modalEl=document.getElementById('klasorModal');
+ const cust=customers.find(x=>String(x.id)===String(modalEl?.dataset.cid));
+ const sozlesmeVar=!!cust&&contracts.some(x=>(x.tur==='Satış Sözleşmesi'||x.tur==='Kira Sözleşmesi')&&(x.musteri===cust.ad||(cust.musteriNo&&contractMusteriNo(x)===cust.musteriNo)));
+ const sekmeListe=sozlesmeVar?KLASOR_SEKMELER:['Belgeler'];
+ const secili=sekmeListe.includes(box.dataset.sekme)?box.dataset.sekme:'Belgeler';
  box.dataset.sekme=secili;
  box.innerHTML='<div style="color:#7a8a99;padding:12px 0">Yükleniyor...</div>';
  try{
@@ -8057,7 +8062,7 @@ async function klasorIcerikYenile(ad){
    const r=await driveApi('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("'"+altFolder.id+"' in parents and mimeType!='application/vnd.google-apps.folder' and trashed=false")+'&fields=files(id,name,size,modifiedTime,webViewLink)&orderBy=name&pageSize=200');
    files=r.files||[];
   }
-  const sekmeKart=KLASOR_SEKMELER.map(s=>{
+  const sekmeKart=sekmeListe.map(s=>{
    const sec=s===secili;
    return '<div onclick="klasorSekmeSec(\''+s+'\')" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:8px;background:'+(sec?'#D3E3FD':'#F1F3F4')+';border:1px solid '+(sec?'#8AB4F8':'transparent')+';font-size:13px;font-weight:600;color:#202124;overflow:hidden">'+
     '<i class="ti ti-folder-filled" style="color:'+KLASOR_RENK[s]+';font-size:20px"></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(s)+'</span></div>';
@@ -8070,10 +8075,10 @@ async function klasorIcerikYenile(ad){
     '<div style="font-size:11px;color:#7a8a99">'+(f.modifiedTime?new Date(f.modifiedTime).toLocaleDateString('tr-TR'):'')+(f.size?' · '+klasorBoyut(Number(f.size)):'')+'</div></a>';
   }).join(''):'<div style="color:#7a8a99;padding:10px 2px;font-size:13px">Bu klasörde henüz belge yok</div>';
   box.innerHTML=
-   '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px">'+sekmeKart+'</div>'+
+   '<div style="display:grid;grid-template-columns:repeat('+sekmeListe.length+',minmax(0,1fr));gap:8px;margin-bottom:10px">'+sekmeKart+'</div>'+
    '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:12px">'+
    '<input type="file" id="klasorYukle" multiple style="width:auto;font-size:12px">'+
-   '<button onclick="klasorDosyaYukle(this)" style="padding:4px 12px"><i class="ti ti-upload"></i> '+esc(secili)+' klasörüne yükle</button></div>'+
+   '<button onclick="klasorDosyaYukle(this)" style="padding:4px 12px"><i class="ti ti-cloud-upload"></i> Drive’a yükle</button></div>'+
    '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">'+dosyaKart+'</div>';
  }catch(e){
   box.innerHTML='<div style="color:#B03A2E">Klasör okunamadı: '+esc(e.message||'')+'</div>';
