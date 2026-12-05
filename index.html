@@ -7740,7 +7740,7 @@ function bankaYazdir(b){
  if(!w){showToast('Açılır pencere engellendi. Tarayıcı ayarlarından izin verin.','red');return;}
  w.document.write(html);w.document.close();
 }
-function bankaYazdirKart(b){
+function bankaKartHtml(b){
  const ek=b.ek||{};
  const e=v=>bankaEscape(v==null?'':String(v));
  const tl=v=>(v!=null&&v!==''?Number(v).toLocaleString('tr-TR')+' TL':'');
@@ -7777,10 +7777,9 @@ function bankaYazdirKart(b){
   '<table>'+rows+'</table>'+
   '<div class="ft">Bilgiye ihtiyaç duyarsanız lütfen arayınız: 0216 430 92 49</div>'+
   '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},400);};<\/script></body></html>';
- const w=window.open('','_blank','width=860,height=1000,left=120,top=40');
- if(!w){showToast('Açılır pencere engellendi. Tarayıcı ayarlarından izin verin.','red');return;}
- w.document.write(html);w.document.close();
+ return html;
 }
+function bankaYazdirKart(b){ bankaAcYazdir(bankaKartHtml(b)); }
 /* ============ DRIVE — MÜŞTERİ DOSYALARI ============ */
 const DRIVE_CLIENT_ID='506593684457-l1pio7rgr21151srm5prchmjva0o48li.apps.googleusercontent.com';
 const DRIVE_ROOT_ID='1K552YML6xwXyIktHkW9cT8y6fXcR5PDD';
@@ -7924,6 +7923,64 @@ async function ectDriveYukle(button){
   button.disabled=false;
  }
 }
+function bankaAcYazdir(html){
+ const w=window.open('','_blank','width=860,height=1000,left=120,top=40');
+ if(!w){showToast('Açılır pencere engellendi. Tarayıcı ayarlarından izin verin.','red');return;}
+ w.document.write(html);w.document.close();
+}
+// Banka formu belgeleri: PDF olarak müşterinin Drive klasöründeki "Belgeler" altına kaydedilir.
+const HTML2PDF_URL='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js';
+function bankaPdfKutuphanesiYukle(){
+ return new Promise((res,rej)=>{
+  if(window.html2pdf) return res();
+  const s=document.createElement('script');
+  s.src=HTML2PDF_URL;
+  s.onload=()=>res();
+  s.onerror=()=>rej(new Error('PDF kütüphanesi yüklenemedi'));
+  document.head.appendChild(s);
+ });
+}
+async function bankaHtmlPdfBlob(html){
+ await bankaPdfKutuphanesiYukle();
+ const doc=new DOMParser().parseFromString(html,'text/html');
+ doc.querySelectorAll('.np,script').forEach(n=>n.remove());
+ const st=doc.head.querySelector('style');
+ let css=st?st.textContent:'';
+ css=css.replace(/@page\{[^}]*\}/g,'').replace(/@media screen\{body\{[^}]*\}\}/g,'').replace(/body\{/g,'.pdfwrap{');
+ const wrap=document.createElement('div');
+ wrap.className='pdfwrap';
+ wrap.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff;color:#222;padding:0';
+ wrap.innerHTML='<style>'+css+'</style>'+doc.body.innerHTML;
+ document.body.appendChild(wrap);
+ try{
+  return await html2pdf().set({
+   margin:[12,12,12,12],
+   image:{type:'jpeg',quality:0.95},
+   html2canvas:{scale:2,useCORS:true},
+   jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}
+  }).from(wrap).outputPdf('blob');
+ }finally{
+  wrap.remove();
+ }
+}
+async function bankaDriveKaydet(b,btn,c){
+ const klasorAd=((c.musteriNo||'')+' '+(c.musteri||'')).trim();
+ if(!klasorAd){showToast('Müşteri adı eksik, klasör açılamadı','red');return;}
+ btn.disabled=true;
+ try{
+  const belgeler=[['Müşteri Bilgi Kartı - '+b.adSoyad,bankaKartHtml(b)],['Açık Rıza Metni - '+b.adSoyad,bankaRizaHtml(b)]];
+  for(const [ad,html] of belgeler){
+   const blob=await bankaHtmlPdfBlob(html);
+   const file=new File([blob],ad+'.pdf',{type:'application/pdf'});
+   await driveDosyaYukle(klasorAd,file,'Belgeler');
+  }
+  showToast('Kredi formu ve açık rıza PDF olarak Belgeler klasörüne kaydedildi','green');
+ }catch(e){
+  showToast('Drive kaydı başarısız: '+(e.message||''),'red');
+ }finally{
+  btn.disabled=false;
+ }
+}
 function bankaEpostaTaslagi(b){
  const to=prompt('Bankanın e-posta adresi:');
  if(!to)return;
@@ -8022,6 +8079,7 @@ function bankaFormuDoldur(id){
   <button class="primary" id="bfYazdir"><i class="ti ti-printer"></i> Yazdır / PDF</button>
   <button id="bfEpostaBtn"><i class="ti ti-mail"></i> Bankaya e-posta taslağı</button>
   <button id="bfRizaBtn"><i class="ti ti-file-text"></i> Açık rıza metni</button>
+  <button id="bfDriveBtn"><i class="ti ti-cloud-upload"></i> Drive'a kaydet (PDF)</button>
   <button onclick="document.getElementById('bankaFormModal').remove()">Kapat</button>
  </div>
 </div>`;
@@ -8053,8 +8111,9 @@ function bankaFormuDoldur(id){
  document.getElementById('bfYazdir').onclick=()=>bankaYazdirKart(topla());
  document.getElementById('bfEpostaBtn').onclick=()=>bankaEpostaTaslagi(topla());
  document.getElementById('bfRizaBtn').onclick=()=>bankaRizaYazdir(topla());
+ document.getElementById('bfDriveBtn').onclick=()=>bankaDriveKaydet(topla(),document.getElementById('bfDriveBtn'),c);
 }
-function bankaRizaYazdir(b){
+function bankaRizaHtml(b){
  const e=bankaEscape;
  const tarih=new Date().toLocaleDateString('tr-TR');
  const ad=e(b.adSoyad||''), tc=e(b.tcNo||''), tel=e(b.tel||'');
@@ -8083,10 +8142,9 @@ function bankaRizaYazdir(b){
   '<p>Telefon: '+tel+'</p>'+
   '<div>'+imzalar+'</div>'+
   '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},400);};<\/script></body></html>';
- const w=window.open('','_blank','width=860,height=1000,left=120,top=40');
- if(!w){showToast('Açılır pencere engellendi. Tarayıcı ayarlarından izin verin.','red');return;}
- w.document.write(html);w.document.close();
+ return html;
 }
+function bankaRizaYazdir(b){ bankaAcYazdir(bankaRizaHtml(b)); }
 function bankaFormuDoldurEski(id){
  const c=contracts.find(x=>String(x.id)===String(id));
  if(!c)return;
