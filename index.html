@@ -7994,8 +7994,8 @@ function bankaFormuDoldur(id){
   </div>
   <div class="bfk-sec">Kredi</div>
   <div class="bfk-grid">
-   <label>Satış bedeli (TL)<input id="bfSatis" type="number" value="${satis||''}"></label>
-   <label>Talep edilen kredi (TL)<input id="bfKredi" type="number" value="${kredi||''}"></label>
+   <label>Satış bedeli (TL)<input id="bfSatis" type="text" inputmode="numeric" value="${satis?Number(satis).toLocaleString('tr-TR'):''}"></label>
+   <label>Talep edilen kredi (TL)<input id="bfKredi" type="text" inputmode="numeric" value="${kredi?Number(kredi).toLocaleString('tr-TR'):''}"></label>
    <label>Peşinat (otomatik)<input id="bfPesinat" readonly></label>
    <label>Kredi vadesi (ay)<input id="bfVade" type="number" min="1" max="120"></label>
   </div>
@@ -8025,19 +8025,19 @@ function bankaFormuDoldur(id){
 </div>`;
  document.body.appendChild(modal);
  const v=id=>document.getElementById(id).value.trim();
- const num=id=>{const x=v(id);return x===''?null:Number(x);};
+ const num=id=>{const x=v(id).replace(/\./g,'');return x===''?null:Number(x);};
  const hesapla=()=>{
   const s=num('bfSatis')||0, k=num('bfKredi')||0;
   const tavan=s*0.8, pes=Math.max(s-k,0);
   document.getElementById('bfTavan').textContent=s?tl(tavan):'-';
-  document.getElementById('bfPesinat').value=s?pes:'';
+  document.getElementById('bfPesinat').value=s?pes.toLocaleString('tr-TR'):'';
   document.getElementById('bfPesKart').textContent=s?tl(pes):'-';
   const kart=document.getElementById('bfDurumKart');
   if(!s||!k){ document.getElementById('bfDurum').textContent='-'; kart.className='bfk-kart'; }
   else if(k<=tavan){ document.getElementById('bfDurum').textContent='Tavan içinde'; kart.className='bfk-kart ok'; }
   else { document.getElementById('bfDurum').textContent='Tavanı aşıyor'; kart.className='bfk-kart warn'; }
  };
- ['bfSatis','bfKredi'].forEach(i=>document.getElementById(i).addEventListener('input',hesapla));
+ ['bfSatis','bfKredi'].forEach(i=>{const el=document.getElementById(i);el.addEventListener('input',()=>{const d=el.value.replace(/\D/g,'');el.value=d?Number(d).toLocaleString('tr-TR'):'';hesapla();});});
  hesapla();
  const topla=()=>({
   firma:v('bfFirma'),adSoyad:v('bfAd'),tcNo:v('bfTc'),tel:v('bfTel'),eposta:v('bfEposta'),adres:v('bfAdres'),
