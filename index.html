@@ -4041,9 +4041,10 @@ async function removeMemberCloud(member){
   const fs=await fsReady();
   const refs=new Map();
   const add=(col,id)=>{if(id)refs.set(col+'/'+id,fs.doc(window.fsDb,col,id));};
-  add('kullanicilar',member.kullaniciDocId);add('users',member.uid);
+  // "users" koleksiyonu kurallarda kapalı; batch'e eklenirse tüm silme reddedilir. Yalnızca "kullanicilar" silinir.
+  add('kullanicilar',member.kullaniciDocId);
   if(member.email){
-    for(const [col,field] of [['kullanicilar','eposta'],['users','email']]){
+    for(const [col,field] of [['kullanicilar','eposta']]){
       const snap=await fs.getDocs(fs.query(fs.collection(window.fsDb,col),fs.where(field,'==',member.email)));
       for(const d of snap.docs)add(col,d.id);
     }
