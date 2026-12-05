@@ -7761,7 +7761,7 @@ function bankaYazdirKart(b){
  ].join('');
  const tarih=new Date().toLocaleDateString('tr-TR');
  const html='<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Müşteri Bilgi Kartı - '+e(b.adSoyad)+'</title><style>'+
-  '@page{size:A4 landscape;margin:12mm}body{font:12px Arial,sans-serif;color:#222;margin:0}'+
+  '@page{size:A4 portrait;margin:14mm}body{font:12px Arial,sans-serif;color:#222;margin:0}'+
   '.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1F4E79;padding-bottom:6px;margin-bottom:8px}'+
   '.hd h1{font-size:15px;margin:0;color:#1F4E79}.hd .f{font-size:13px;font-weight:bold}'+
   'h2{font-size:13px;margin:0 0 6px;color:#1F4E79;text-align:center}'+
@@ -7949,15 +7949,15 @@ function bankaFormuDoldur(id){
  modal.className='modal-overlay';
  modal.innerHTML=`
 <style>
-#bankaFormModal .bfk{max-width:780px;padding:0;overflow:hidden;border-radius:12px}
+#bankaFormModal .bfk{max-width:940px;width:94vw;padding:0;overflow:hidden;border-radius:12px}
 #bankaFormModal .bfk-head{background:linear-gradient(135deg,#1F4E79,#2E75B6);color:#fff;padding:12px 16px}
 #bankaFormModal .bfk-head h3{margin:0;font-size:15px;font-weight:700}
 #bankaFormModal .bfk-head small{opacity:.85;font-size:11px}
 #bankaFormModal .bfk-body{padding:10px 16px 12px}
 #bankaFormModal .bfk-sec{font-size:10.5px;font-weight:700;color:#fff;background:#5B7C99;padding:3px 8px;border-radius:4px;margin:10px 0 6px;letter-spacing:.04em;text-transform:uppercase}
 #bankaFormModal .bfk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 8px}
-#bankaFormModal .bfk-grid label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:#44546A;margin:0}
-#bankaFormModal .bfk-grid input{height:28px;padding:4px 7px;font-size:12px;border:1px solid #BDD7EE;border-radius:4px;background:#F7FBFF;width:100%;box-sizing:border-box}
+#bankaFormModal .bfk-grid label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#44546A;margin:0}
+#bankaFormModal .bfk-grid input{height:34px;padding:6px 9px;font-size:14px;border:1px solid #BDD7EE;border-radius:4px;background:#F7FBFF;width:100%;box-sizing:border-box}
 #bankaFormModal .bfk-grid input[readonly]{background:#EEF2F6;color:#1F4E79;font-weight:600}
 #bankaFormModal .s2{grid-column:span 2}
 #bankaFormModal .s4{grid-column:span 4}
