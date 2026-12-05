@@ -3860,7 +3860,7 @@ function renderCustomers(){
     <td style="font-size:12px">${c.meslek?`<span class="badge badge-gray">${esc(c.meslek)}</span>`:'-'}</td>
     <td style="font-size:12px;color:#1A5276">${esc(parselStr)}</td>
     <td style="font-size:12px">${c.tapuTur?`<span class="badge badge-teal">${esc(c.tapuTur)}</span>`:'-'}</td>
-    <td>${c.dosyaLink?`<a href="${esc(c.dosyaLink)}" target="_blank" rel="noopener" title="${esc(c.dosyaLink)}" style="color:#1A5276"><i class="ti ti-paperclip"></i> Dosya</a>`:'-'}</td>
+    <td>${c.musteriNo?`<button onclick="musteriKlasorAc('${esc(String(c.id))}')" style="padding:4px 10px;font-size:12px"><i class="ti ti-folder"></i> Klasör</button>`:'-'}</td>
     <td style="font-size:12px;color:#888;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.not||'-')}</td>
     <td>${c.geriAra?`<button onclick="toggleGeriAra(${c.id})" class="badge badge-amber" style="border:none;cursor:pointer" title="Geri arama listesinden çıkar"><i class="ti ti-phone-outgoing"></i> Aranacak</button>`:`<button onclick="toggleGeriAra(${c.id})" class="badge badge-gray" style="border:none;cursor:pointer" title="Geri aranacak olarak işaretle"><i class="ti ti-phone"></i> -</button>`}</td>
     <td><span class="badge badge-teal">${esc(c.ekleyen)}</span></td>
@@ -7879,6 +7879,81 @@ async function driveKuyrukIsle(button){
  showToast(tamam+' klasör hazır'+(kalan.length?', '+kalan.length+' klasör bekliyor':''),kalan.length?'red':'green');
 }
 // Müşteri formundaki "Drive'a kaydet": seçilen belgeler müşterinin Drive klasörüne yüklenir.
+// Müşteri klasörü paneli: müşterinin Drive klasörünü ve alt klasörlerindeki belgeleri gösterir.
+const KLASOR_SEKMELER=['Belgeler','Satış Sözleşmeleri','Kira Sözleşmeleri'];
+function klasorBoyut(b){ if(!b&&b!==0) return '-'; return b<1024*1024?Math.round(b/1024)+' KB':(b/1024/1024).toFixed(1)+' MB'; }
+async function musteriKlasorAc(id){
+ const c=customers.find(x=>String(x.id)===String(id));
+ if(!c){showToast('Müşteri bulunamadı','red');return;}
+ const ad=((c.musteriNo||'')+' '+(c.ad||'')).trim();
+ document.getElementById('klasorModal')?.remove();
+ const m=document.createElement('div');
+ m.id='klasorModal';
+ m.className='modal-overlay';
+ m.dataset.ad=ad;
+ m.innerHTML='<div class="modal" style="max-width:860px;width:94vw">'+
+  '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h3 style="margin:0;color:#1F4E79"><i class="ti ti-folder"></i> '+esc(ad)+'</h3>'+
+  '<button onclick="document.getElementById(\'klasorModal\').remove()">Kapat</button></div>'+
+  '<div id="klasorIcerik" style="margin-top:12px">Yükleniyor...</div></div>';
+ document.body.appendChild(m);
+ await klasorIcerikYenile(ad);
+}
+function klasorSekmeSec(s){
+ const box=document.getElementById('klasorIcerik');
+ const m=document.getElementById('klasorModal');
+ if(!box||!m) return;
+ box.dataset.sekme=s;
+ klasorIcerikYenile(m.dataset.ad);
+}
+async function klasorIcerikYenile(ad){
+ const box=document.getElementById('klasorIcerik');
+ if(!box) return;
+ const secili=KLASOR_SEKMELER.includes(box.dataset.sekme)?box.dataset.sekme:'Belgeler';
+ box.dataset.sekme=secili;
+ box.innerHTML='Yükleniyor...';
+ try{
+  const fid=await driveMusteriKlasoru(ad);
+  const altListe=await driveApi('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("'"+fid+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false")+'&fields=files(id,name)&pageSize=100');
+  const altFolder=(altListe.files||[]).find(f=>f.name===secili);
+  let files=[];
+  if(altFolder){
+   const r=await driveApi('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("'"+altFolder.id+"' in parents and mimeType!='application/vnd.google-apps.folder' and trashed=false")+'&fields=files(id,name,size,modifiedTime,webViewLink)&orderBy=name&pageSize=200');
+   files=r.files||[];
+  }
+  const sekmeHtml=KLASOR_SEKMELER.map(s=>'<button onclick="klasorSekmeSec(\''+s+'\')" style="margin-right:6px;'+(s===secili?'background:#1F4E79;color:#fff;':'')+'">'+s+'</button>').join('');
+  const satirlar=files.length?files.map(f=>
+   '<tr><td><a href="'+esc(f.webViewLink||'#')+'" target="_blank" rel="noopener" style="color:#1A5276">'+esc(f.name)+'</a></td>'+
+   '<td style="white-space:nowrap">'+(f.modifiedTime?new Date(f.modifiedTime).toLocaleDateString('tr-TR'):'-')+'</td>'+
+   '<td style="white-space:nowrap">'+klasorBoyut(Number(f.size))+'</td></tr>').join('')
+   :'<tr><td colspan="3" style="color:#7a8a99">Bu klasörde henüz belge yok</td></tr>';
+  box.innerHTML='<div style="margin-bottom:10px">'+sekmeHtml+'</div>'+
+   '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">'+
+   '<input type="file" id="klasorYukle" multiple style="width:auto;font-size:12px">'+
+   '<button onclick="klasorDosyaYukle(this)"><i class="ti ti-cloud-upload"></i> '+esc(secili)+'\'e yükle</button></div>'+
+   '<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="text-align:left;border-bottom:1px solid #ccc"><th style="padding:6px">Dosya</th><th style="padding:6px">Tarih</th><th style="padding:6px">Boyut</th></tr></thead><tbody>'+satirlar+'</tbody></table>';
+ }catch(e){
+  box.innerHTML='<div style="color:#B03A2E">Klasör okunamadı: '+esc(e.message||'')+'</div>';
+ }
+}
+async function klasorDosyaYukle(button){
+ const m=document.getElementById('klasorModal');
+ const box=document.getElementById('klasorIcerik');
+ const input=document.getElementById('klasorYukle');
+ const files=input&&input.files?Array.from(input.files):[];
+ if(!files.length){showToast('Yüklenecek dosya seçin','red');return;}
+ const sekme=box.dataset.sekme||'Belgeler';
+ button.disabled=true;
+ let ok=0;
+ try{
+  for(const f of files){ await driveDosyaYukle(m.dataset.ad,f,sekme); ok++; }
+  showToast(ok+' dosya yüklendi ('+sekme+')','green');
+ }catch(e){
+  showToast('Yükleme durdu ('+ok+'/'+files.length+' tamam): '+(e.message||''),'red');
+ }finally{
+  button.disabled=false;
+  await klasorIcerikYenile(m.dataset.ad);
+ }
+}
 async function ecDriveKaydet(button){
  const c=customers.find(x=>x.id===editingCustomerId);
  if(!c){showToast('Önce bir müşteri seçin','red');return;}
