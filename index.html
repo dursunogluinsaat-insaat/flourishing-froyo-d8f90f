@@ -7734,6 +7734,46 @@ function bankaYazdir(b){
  if(!w){showToast('Açılır pencere engellendi. Tarayıcı ayarlarından izin verin.','red');return;}
  w.document.write(html);w.document.close();
 }
+function bankaYazdirKart(b){
+ const ek=b.ek||{};
+ const e=v=>bankaEscape(v==null?'':String(v));
+ const tl=v=>(v!=null&&v!==''?Number(v).toLocaleString('tr-TR')+' TL':'');
+ const lb=(t,x)=>'<td class="l"'+(x?' colspan="'+x+'"':'')+'>'+t+'</td>';
+ const vl=(t,x)=>'<td'+(x?' colspan="'+x+'"':'')+'>'+e(t)+'</td>';
+ const tr=cells=>'<tr>'+cells.join('')+'</tr>';
+ const rows=[
+  tr([lb('ALICI'),lb('AD SOYAD'),vl(b.adSoyad,2),lb('T.C'),vl(b.tcNo),lb('G.S.M'),vl(b.tel)]),
+  tr([lb('SATICI'),lb('AD SOYAD'),vl(ek.saticiAd,2),lb('T.C'),vl(ek.saticiTc),lb('G.S.M'),vl(ek.saticiTel)]),
+  tr([lb('CİNSİ'),vl('Konut'),lb('ADA NO'),vl(''),lb('PARSEL'),vl(''),lb('PAFTA NO'),vl('')]),
+  tr([lb('İLİ'),vl(ek.il),lb('İLÇESİ'),vl(ek.ilce),lb('MAHALLE'),vl(ek.mahalle),lb('BAĞIMSIZ BÖLÜM'),vl('')]),
+  tr([lb('SATIŞ BEDELİ'),vl(tl(b.satisTutari)),lb('PEŞİNAT'),vl(tl(b.pesinat)),lb('KREDİ'),vl('Konut'),lb('VADESİ'),vl(b.krediVadesiAy?b.krediVadesiAy+' ay':'')]),
+  tr([lb('TALEP EDİLEN KREDİ',2),vl(tl(b.krediTutari),2),lb('GAYRİMENKUL ADRESİ',2),vl(ek.mulkAdres,2)]),
+  tr([lb('EKSPER MUHATAP DANIŞMAN',2),lb('ADI SOYADI'),vl(''),vl('',1),lb('G.S.M'),vl('',2)]),
+  tr([lb('ALICI ÇALIŞTIĞI BANKA',2),vl(''),lb('İBAN NO'),vl('',4)]),
+  tr([lb('SATICI BANKA BİLGİLERİ',2),vl(''),lb('İBAN NO'),vl('',4)]),
+  b.kefilAdSoyad?tr([lb('KEFİL'),vl(b.kefilAdSoyad,2),lb('T.C'),vl(b.kefilTcNo),lb('G.S.M'),vl(b.kefilTel)]):'',
+  tr([lb('AÇIK RIZA',2),vl('Müşteri: '+(b.rizaMusteri?'Verildi':'Verilmedi')+(b.kefilAdSoyad?' · Kefil: '+(b.rizaKefil?'Verildi':'Verilmedi'):''),6)]),
+  tr([lb('ÖNEMLİ NOTLAR',2),vl('Konut kredisini girmeden önce lütfen KKB sorgulamasını yapınız ve müşteriye bilgi verip onay alındıktan sonra kredi girişini yapınız.'+(b.not?' Not: '+b.not:''),6)])
+ ].join('');
+ const tarih=new Date().toLocaleDateString('tr-TR');
+ const html='<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Müşteri Bilgi Kartı - '+e(b.adSoyad)+'</title><style>'+
+  '@page{size:A4 landscape;margin:12mm}body{font:12px Arial,sans-serif;color:#222;margin:0}'+
+  '.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1F4E79;padding-bottom:6px;margin-bottom:8px}'+
+  '.hd h1{font-size:15px;margin:0;color:#1F4E79}.hd .f{font-size:13px;font-weight:bold}'+
+  'h2{font-size:13px;margin:0 0 6px;color:#1F4E79;text-align:center}'+
+  'table{border-collapse:collapse;width:100%;table-layout:fixed}td{border:1px solid #888;padding:5px 6px;height:20px;vertical-align:middle;word-wrap:break-word}'+
+  'td.l{background:#9aa3ad;color:#fff;font-weight:bold;text-align:center;font-size:11px}'+
+  '.ft{margin-top:10px;font-size:12px;font-weight:bold;text-align:center}'+
+  '</style></head><body>'+
+  '<div class="hd"><h1>DURSUNOĞLU İNŞAAT &amp; GAYRİMENKUL SAN VE TİC LTD ŞTİ</h1><div class="f">TARİHİ: '+e(tarih)+'</div></div>'+
+  '<h2>MÜŞTERİ BİLGİ KARTI</h2>'+
+  '<table>'+rows+'</table>'+
+  '<div class="ft">Bilgiye ihtiyaç duyarsanız lütfen arayınız: 0216 430 92 49</div>'+
+  '<script>window.onload=function(){window.print();};<\/script></body></html>';
+ const w=window.open('','_blank');
+ if(!w){showToast('Açılır pencere engellendi. Tarayıcı ayarlarından izin verin.','red');return;}
+ w.document.write(html);w.document.close();
+}
 function bankaEpostaTaslagi(b){
  const to=prompt('Bankanın e-posta adresi:');
  if(!to)return;
@@ -7813,9 +7853,10 @@ function bankaFormuDoldur(id){
   kefilAdSoyad:v('bfKefilAd'),kefilTcNo:v('bfKefilTc'),kefilTel:v('bfKefilTel'),
   rizaMusteri:document.getElementById('bfRiza').checked,
   rizaKefil:document.getElementById('bfKefilRiza').checked,
-  rizaMetniVersiyon:'banka-basvuru-v1',not:taban.not
+  rizaMetniVersiyon:'banka-basvuru-v1',not:taban.not,
+  ek:{saticiAd:belge?.t1Ad||'',saticiTc:belge?.t1Tc||'',saticiTel:belge?.t1Tel||'',il:belge?.il||'',ilce:belge?.ilce||'',mahalle:belge?.mahalle||'',mulkAdres:[belge?.mahalle,belge?.ilce,belge?.il].filter(Boolean).join(' / ')}
  });
- document.getElementById('bfYazdir').onclick=()=>bankaYazdir(topla());
+ document.getElementById('bfYazdir').onclick=()=>bankaYazdirKart(topla());
  document.getElementById('bfEpostaBtn').onclick=()=>bankaEpostaTaslagi(topla());
 }
 async function importWebRequest(inboxId,button){
