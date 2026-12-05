@@ -8010,8 +8010,8 @@ async function musteriKlasorAc(id){
  m.style.cssText='position:fixed;inset:0;background:rgba(15,30,45,.45);display:flex;align-items:center;justify-content:center;z-index:9000;padding:16px';
  m.innerHTML='<div style="background:#fff;border-radius:12px;max-width:860px;width:100%;max-height:88vh;overflow:auto;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.25)">'+
   '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><div style="font-size:16px;font-weight:700;color:#1F4E79"><i class="ti ti-folder"></i> '+esc(ad)+'</div>'+
-  '<button onclick="document.getElementById(\'klasorModal\').remove()" style="padding:4px 12px">Kapat</button></div>'+
-  klasorBilgiHtml(c)+'<div id="klasorIcerik">Yükleniyor...</div></div>';
+  '<div style="display:flex;gap:6px"><button onclick="document.getElementById(\'klasorModal\').remove();editCustomer('+JSON.stringify(c.id)+')" style="padding:4px 10px;font-size:12px"><i class="ti ti-pencil"></i> Bilgileri düzenle</button><button onclick="document.getElementById(\'klasorModal\').remove()" style="padding:4px 12px">Kapat</button></div></div>'+
+  '<div id="klasorIcerik">Yükleniyor...</div></div>';
  document.body.appendChild(m);
  await klasorIcerikYenile(ad);
 }
