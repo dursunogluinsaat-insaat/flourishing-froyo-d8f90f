@@ -4924,6 +4924,59 @@ function showAddContractForm(){ openNewTrackingForm('Satış Sözleşmesi'); }
 function openSaleForm(){ showTab('ctracking',document.getElementById('tabCTracking')); openNewTrackingForm('Satış Sözleşmesi'); }
 function openRentalForm(){ showTab('ctracking',document.getElementById('tabCTracking')); openNewTrackingForm('Kira Sözleşmesi'); }
 
+// Tamamlanan satış/kiralama için müşteri klasöründe eksik belgeleri bulur (dosya adına göre).
+const IMZALI_BELGELER=[
+ {ad:'Kimlik',eslesir:/kimlik/i,klasor:'Belgeler'},
+ {ad:'İmzalı sözleşme',eslesir:null,klasor:'SOZLESME'},
+ {ad:'Banka kredi formu',eslesir:/kredi|bilgi kartı/i,klasor:'Belgeler'},
+ {ad:'KVK izin belgesi',eslesir:/rıza|riza|kvk/i,klasor:'Belgeler'}
+];
+const imzaliCache=new Map();
+async function driveDosyaAdlari(klasorId){
+ const q=encodeURIComponent("'"+klasorId+"' in parents and mimeType!='application/vnd.google-apps.folder' and trashed=false");
+ const r=await driveApi('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(name)&pageSize=200');
+ return (r.files||[]).map(f=>f.name||'');
+}
+async function imzaliEksikler(klasorAd,altKlasor){
+ const key=klasorAd+'|'+altKlasor;
+ const k=imzaliCache.get(key);
+ if(k&&Date.now()-k.t<5*60*1000) return k.eksik;
+ const kokId=localStorage.getItem('crm_drive_kok_id');
+ let belgeler=[], sozlesme=[];
+ if(kokId){
+  const q1=encodeURIComponent("name='"+klasorAd.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"' and '"+kokId+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false");
+  const m=await driveApi('https://www.googleapis.com/drive/v3/files?q='+q1+'&fields=files(id)');
+  if(m.files&&m.files[0]){
+   const mid=m.files[0].id;
+   const q2=encodeURIComponent("'"+mid+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false");
+   const alt=await driveApi('https://www.googleapis.com/drive/v3/files?q='+q2+'&fields=files(id,name)&pageSize=100');
+   const bel=(alt.files||[]).find(f=>f.name==='Belgeler');
+   const soz=(alt.files||[]).find(f=>f.name===altKlasor);
+   if(bel) belgeler=await driveDosyaAdlari(bel.id);
+   if(soz) sozlesme=await driveDosyaAdlari(soz.id);
+  }
+ }
+ const eksik=IMZALI_BELGELER.filter(b=>b.klasor==='SOZLESME'?sozlesme.length===0:!belgeler.some(n=>b.eslesir.test(n))).map(b=>b.ad);
+ imzaliCache.set(key,{t:Date.now(),eksik});
+ return eksik;
+}
+async function imzaliUyarilariGuncelle(){
+ // Drive oturumu açık değilse kontrol yapılmaz (izin penceresi açılmasın diye).
+ if(!(_driveToken&&Date.now()<_driveExp)) return;
+ const els=[...document.querySelectorAll('.imzali-uyari')];
+ for(const el of els){
+  try{
+   const eksik=await imzaliEksikler(el.dataset.ad,el.dataset.alt);
+   if(eksik.length){
+    el.innerHTML='<i class="ti ti-alert-circle"></i> Eksik: '+esc(eksik.join(', '));
+    el.title='Müşteri klasöründe eksik belgeler';
+    el.style.display='block';
+   }else{
+    el.style.display='none';
+   }
+  }catch(e){}
+ }
+}
 function renderCTracking(){
   const fSonuc = document.getElementById('ctrkFilter').value;
   const fTur = document.getElementById('ctrkTurFilter').value;
@@ -4934,11 +4987,12 @@ function renderCTracking(){
   if(fSonuc) list = list.filter(c=>c.sonuc===fSonuc);
   if(fTur) list = list.filter(c=>c.tur===fTur);
   const tb = document.getElementById('ctrackingTable');
+  setTimeout(imzaliUyarilariGuncelle,0);
   if(!list.length){tb.innerHTML='<tr><td colspan="13" style="text-align:center;color:#aaa;padding:1.5rem">Takip kaydı bulunamadı</td></tr>';return;}
   const sonucColors={'Tamamlandı':'badge-green','Devam Ediyor':'badge-amber','İptal / Vazgeçildi':'badge-red'};
   const turColors={'Satış Sözleşmesi':'badge-green','Kira Sözleşmesi':'badge-blue','Müşteri Takip Formu':'badge-purple'};
   tb.innerHTML = list.map(c=>`<tr class="ctr-row" onclick="contractDosyaAc(event,'${c.id}')" style="cursor:pointer">
-    <td style="font-weight:600">${esc(c.musteri)}<div style="font-size:11px;color:#1A5276;font-weight:700">${esc(contractMusteriNo(c)||'')}</div></td>
+    <td style="font-weight:600">${esc(c.musteri)}<div style="font-size:11px;color:#1A5276;font-weight:700">${esc(contractMusteriNo(c)||'')}</div>${(c.tur==='Satış Sözleşmesi'||c.tur==='Kira Sözleşmesi')&&c.sonuc==='Tamamlandı'?`<span class="imzali-uyari" data-ad="${esc(((contractMusteriNo(c)||'')+' '+(c.musteri||'')).trim())}" data-alt="${c.tur==='Kira Sözleşmesi'?'Kira Sözleşmeleri':'Satış Sözleşmeleri'}" style="display:none;font-size:11px;color:#B03A2E;font-weight:600"></span>`:''}</td>
     <td style="white-space:nowrap">${esc(c.tel||'-')}</td>
     <td><span class="badge ${turColors[c.tur]||'badge-gray'}">${esc(c.tur||'-')}</span></td>
     <td style="font-size:12px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(c.ilan||'-')}</td>
