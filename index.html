@@ -7720,9 +7720,9 @@ function bankaYazdir(b){
   satir('Satış bedeli',tl(b.satisTutari)),satir('Peşinat',tl(b.pesinat)),satir('Kredi tutarı',tl(b.krediTutari)),satir('Kredi vadesi',b.krediVadesiAy?b.krediVadesiAy+' ay':'-'),
   satir('Kefil ad soyad',b.kefilAdSoyad),satir('Kefil T.C. kimlik no',b.kefilTcNo),satir('Kefil telefon',b.kefilTel),
   satir('Müşteri açık rızası',b.rizaMusteri?'Verildi':'Verilmedi'),satir('Kefil açık rızası',b.kefilAdSoyad?(b.rizaKefil?'Verildi':'Verilmedi'):'Kefil yok'),
-  satir('Rıza metni sürümü',b.rizaMetniVersiyon),satir('Not',b.not)
+  satir('Rıza metni sürümü',b.rizaMetniVersiyon),satir('Not',b.not),satir('Bilgi için','Bilgiye ihtiyaç duyarsanız lütfen arayınız: 0216 430 92 49')
  ].join('');
- const html='<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Kredi Başvurusu - '+bankaEscape(b.adSoyad)+'</title><style>body{font:14px system-ui,sans-serif;margin:32px;color:#16364e}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid #bbb;padding:7px;text-align:left;vertical-align:top}th{width:32%;background:#f2f6f9}</style></head><body><h1>Kredi Başvuru Bilgileri</h1><p>Dursunoğlu Yapı &amp; Dekorasyon · Alındı: '+bankaEscape(alindi)+'</p><table>'+satirlar+'</table><script>window.onload=function(){window.print();};<\/script></body></html>';
+ const html='<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Kredi Başvurusu - '+bankaEscape(b.adSoyad)+'</title><style>body{font:14px system-ui,sans-serif;margin:32px;color:#16364e}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid #bbb;padding:7px;text-align:left;vertical-align:top}th{width:32%;background:#f2f6f9}</style></head><body><h1>Müşteri Kredi Talep Formu</h1><p>Dursunoğlu İnşaat Gayrimenkul · Alındı: '+bankaEscape(alindi)+'</p><table>'+satirlar+'</table><script>window.onload=function(){window.print();};<\/script></body></html>';
  const w=window.open('','_blank');
  if(!w){showToast('Açılır pencere engellendi. Tarayıcı ayarlarından izin verin.','red');return;}
  w.document.write(html);w.document.close();
@@ -7740,7 +7740,8 @@ function bankaEpostaTaslagi(b){
   'Kredi tutarı: '+(b.krediTutari!=null?Number(b.krediTutari).toLocaleString('tr-TR')+' TL':'-'),
   'Vade: '+(b.krediVadesiAy?b.krediVadesiAy+' ay':'-'),'',
   'T.C. kimlik no ve iletişim bilgileri e-postada yer almaz; ekteki belgededir.','',
-  (b.firma||'Dursunoğlu İnşaat Elektrik Malzemeleri San. ve Tic. Ltd. Şti.')
+  'Bilgiye ihtiyaç duyarsanız lütfen arayınız: 0216 430 92 49','',
+  (b.firma||'Dursunoğlu İnşaat Gayrimenkul')
  ].join('\n');
  location.href='mailto:'+encodeURIComponent(to.trim())+'?subject='+encodeURIComponent(konu)+'&body='+encodeURIComponent(govde);
 }
@@ -7759,11 +7760,11 @@ function bankaFormuDoldur(id){
  modal.className='modal-overlay';
  modal.innerHTML='<div class="modal-box" style="max-width:580px">'+
   '<style>#bankaFormModal .bf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px}#bankaFormModal .bf-grid label{font-size:11px;color:#555;margin:0;display:flex;flex-direction:column;gap:2px}#bankaFormModal .bf-grid input{padding:5px 7px;font-size:13px;height:30px}#bankaFormModal .bf-h{font-size:11px;font-weight:600;color:#1F4E79;text-transform:uppercase;letter-spacing:.03em;margin:8px 0 4px}#bankaFormModal .bf-span2{grid-column:span 2}#bankaFormModal .bf-span3{grid-column:1/-1}</style>'+
-  '<div class="modal-title" style="font-size:15px;margin-bottom:2px"><i class="ti ti-file-text"></i> Banka Kredi Başvuru Formu</div>'+
+  '<div class="modal-title" style="font-size:15px;margin-bottom:2px"><i class="ti ti-file-text"></i> Müşteri Kredi Talep Formu</div>'+
   '<p style="font-size:11px;color:#777;margin:0 0 4px">Satış sözleşmesinden dolduruldu. Eksikleri tamamlayıp yazdırın.</p>'+
   '<div class="bf-h">Firma</div>'+
   '<div class="bf-grid">'+
-   '<label class="bf-span3">Firma unvanı<input id="bfFirma" value="Dursunoğlu İnşaat Elektrik Malzemeleri San. ve Tic. Ltd. Şti."></label>'+
+   '<label class="bf-span3">Firma unvanı<input id="bfFirma" value="Dursunoğlu İnşaat Gayrimenkul"></label>'+
   '</div>'+
   '<div class="bf-h">Müşteri</div>'+
   '<div class="bf-grid">'+
