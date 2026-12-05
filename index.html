@@ -7700,10 +7700,47 @@ async function loadBankaBasvurulari(button){
     'Not: '+(b.not||'-'),
     'Alındı: '+alindi
    ].join('\n');
-   card.append(title,detail);list.append(card);
+   const btns=document.createElement('div');btns.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
+   const yazdirBtn=document.createElement('button');yazdirBtn.textContent='Yazdır / PDF';yazdirBtn.onclick=()=>bankaYazdir(b);
+   const epostaBtn=document.createElement('button');epostaBtn.textContent='Bankaya e-posta taslağı';epostaBtn.onclick=()=>bankaEpostaTaslagi(b);
+   btns.append(yazdirBtn,epostaBtn);
+   card.append(title,detail,btns);list.append(card);
   });
  }catch(e){msg.textContent='Başvurular alınamadı. Firebase kuralları ve bağlantıyı kontrol edin. '+e.message;}
  finally{if(button)button.disabled=false;}
+}
+function bankaEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function bankaYazdir(b){
+ const tl=v=>(v!=null?Number(v).toLocaleString('tr-TR')+' TL':'-');
+ const alindi=b.olusturuldu?.toDate?b.olusturuldu.toDate().toLocaleString('tr-TR'):'-';
+ const satir=(k,v)=>'<tr><th>'+bankaEscape(k)+'</th><td>'+bankaEscape(v||'-')+'</td></tr>';
+ const satirlar=[
+  satir('Ad soyad',b.adSoyad),satir('T.C. kimlik no',b.tcNo),satir('Telefon',b.tel),satir('E-posta',b.eposta),satir('Adres',b.adres),
+  satir('Satış bedeli',tl(b.satisTutari)),satir('Peşinat',tl(b.pesinat)),satir('Kredi tutarı',tl(b.krediTutari)),satir('Kredi vadesi',b.krediVadesiAy?b.krediVadesiAy+' ay':'-'),
+  satir('Kefil ad soyad',b.kefilAdSoyad),satir('Kefil T.C. kimlik no',b.kefilTcNo),satir('Kefil telefon',b.kefilTel),
+  satir('Müşteri açık rızası',b.rizaMusteri?'Verildi':'Verilmedi'),satir('Kefil açık rızası',b.kefilAdSoyad?(b.rizaKefil?'Verildi':'Verilmedi'):'Kefil yok'),
+  satir('Rıza metni sürümü',b.rizaMetniVersiyon),satir('Not',b.not)
+ ].join('');
+ const html='<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Kredi Başvurusu - '+bankaEscape(b.adSoyad)+'</title><style>body{font:14px system-ui,sans-serif;margin:32px;color:#16364e}h1{font-size:20px}table{border-collapse:collapse;width:100%;margin-top:12px}th,td{border:1px solid #bbb;padding:7px;text-align:left;vertical-align:top}th{width:32%;background:#f2f6f9}</style></head><body><h1>Kredi Başvuru Bilgileri</h1><p>Dursunoğlu Yapı &amp; Dekorasyon · Alındı: '+bankaEscape(alindi)+'</p><table>'+satirlar+'</table><script>window.onload=function(){window.print();};<\/script></body></html>';
+ const w=window.open('','_blank');
+ if(!w){showToast('Açılır pencere engellendi. Tarayıcı ayarlarından izin verin.','red');return;}
+ w.document.write(html);w.document.close();
+}
+function bankaEpostaTaslagi(b){
+ const to=prompt('Bankanın e-posta adresi:');
+ if(!to)return;
+ const konu='Kredi başvurusu - '+(b.adSoyad||'');
+ const govde=[
+  'Merhaba,','',
+  'Ekte kredi başvuru formu (PDF) bulunmaktadır.','',
+  'Ad soyad: '+(b.adSoyad||'-'),
+  'Satış bedeli: '+(b.satisTutari!=null?Number(b.satisTutari).toLocaleString('tr-TR')+' TL':'-'),
+  'Kredi tutarı: '+(b.krediTutari!=null?Number(b.krediTutari).toLocaleString('tr-TR')+' TL':'-'),
+  'Vade: '+(b.krediVadesiAy?b.krediVadesiAy+' ay':'-'),'',
+  'T.C. kimlik no ve iletişim bilgileri e-postada yer almaz; ekteki belgededir.','',
+  'Dursunoğlu Yapı'
+ ].join('\n');
+ location.href='mailto:'+encodeURIComponent(to.trim())+'?subject='+encodeURIComponent(konu)+'&body='+encodeURIComponent(govde);
 }
 async function importWebRequest(inboxId,button){
  button.disabled=true;
