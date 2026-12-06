@@ -6856,11 +6856,31 @@ async function backupToGoogleDrive(){
   const now = new Date();
   const data = buildBackupPayload(now);
   await uploadJsonToDrive(data, now, false);
+  try {
+    const bulut = await buildFirestoreSnapshot(now);
+    await uploadJsonToDrive(bulut, now, true, 'emlak_crm_bulut');
+  } catch(err){
+    showToast('Bulut (Firebase) yedeği alınamadı: ' + err.message, 'red');
+  }
 }
 
-async function uploadJsonToDrive(data, now, silent){
+// Firebase'deki CRM koleksiyonlarının ham dökümü (silinmiş kayıtlar dahil).
+async function buildFirestoreSnapshot(now){
+  const ready = await window.fsAuthReady;
+  if(!ready || !window.fsDb) throw new Error('Firebase bağlantısı kurulamadı.');
+  const {collection, getDocs} = await import('https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js');
+  const cols = ['crm_musteriler','crm_talepler','crm_randevular','portfoyler','crm_satislar','crm_kiralamalar','crm_sozlesmeler','crm_danismanlar'];
+  const out = { _meta: { version: 'crm_bulut_v1', tarih: now.toLocaleString('tr-TR'), timestamp: now.getTime() } };
+  for(const c of cols){
+    const snap = await getDocs(collection(window.fsDb, c));
+    out[c] = snap.docs.map(d => ({ docId: d.id, ...d.data() }));
+  }
+  return out;
+}
+
+async function uploadJsonToDrive(data, now, silent, prefix='emlak_crm_yedek'){
   const pad = n => String(n).padStart(2,'0');
-  const fileName = `emlak_crm_yedek_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.json`;
+  const fileName = `${prefix}_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.json`;
   let folderId = null;
   try {
     folderId = await driveKlasorBul('root', 'CRM Yedekleri', true);
