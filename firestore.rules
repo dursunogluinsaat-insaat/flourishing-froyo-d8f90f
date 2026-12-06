@@ -1,18 +1,15 @@
 rules_version = '2';
 // CRM kuralları (Firebase Authentication tabanlı).
-// Bu dosya henüz yayınlanmadı. Önce test ortamında denenmeli, sonra
-// `firebase deploy --only firestore:rules` ile ya da Firebase konsolundaki
-// Rules sekmesine yapıştırılarak yayınlanmalı.
 //
 // Yapı:
 // - Giriş yapmamış kimse CRM verisini okuyamaz ve yazamaz.
 // - Giriş yapmış ama onaylanmamış kullanıcı yalnızca kendi profilini okur.
 // - Onaylı kullanıcı CRM verisini okur ve yazar.
 // - Yönetici (kullanicilar/{uid}.role == 'admin') üye yönetir ve ayarları değiştirir.
-// - Web sitesi talepleri herkese açık formdan oluşturulabilir (doğrulamalı), okuma/güncelleme yalnızca yöneticidedir.
+// - Web sitesi talepleri ve banka başvuruları herkese açık formdan oluşturulabilir (doğrulamalı),
+//   okuma/güncelleme yalnızca yöneticidedir.
 //
-// İlk yönetici: kendi profilini oluşturabilmesi için e-postası aşağıdaki
-// ADMIN_EMAIL ile eşleşen, e-postası doğrulanmış Auth hesabı gerekir.
+// İlk yönetici: e-postası ADMIN_EMAIL ile eşleşen, e-postası doğrulanmış Auth hesabı gerekir.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -155,6 +152,20 @@ service cloud.firestore {
         && d.iletisimIstegi == true
         && d.olusturuldu == request.time;
     }
+    match /crm_web_talepler/{id} {
+      allow create: if webValid();
+      allow read: if crmAdmin();
+      allow update: if crmAdmin()
+        && resource.data.islem == 'Yeni'
+        && request.resource.data.islem == 'Aktarıldı'
+        && request.resource.data.aktarildi == request.time
+        && request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly(['islem', 'aktarildi', 'aktaranId']);
+      allow delete: if false;
+    }
+
+    // ---------- Banka kredi başvuruları (banka-basvuru.html ile uyumlu) ----------
     // Banka kredi başvuruları (banka-basvuru.html). Herkes yalnızca rızalı kayıt ekleyebilir.
     function bankValid() {
       let d = request.resource.data;
@@ -194,19 +205,6 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if crmAdmin();
     }
-    match /crm_web_talepler/{id} {
-      allow create: if webValid();
-      allow read: if crmAdmin();
-      allow update: if crmAdmin()
-        && resource.data.islem == 'Yeni'
-        && request.resource.data.islem == 'Aktarıldı'
-        && request.resource.data.aktarildi == request.time
-        && request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasOnly(['islem', 'aktarildi', 'aktaranId']);
-      allow delete: if false;
-    }
-
     // ---------- Finans (canlıdaki haliyle korunuyor) ----------
     function fu() {
       return request.auth != null
@@ -230,37 +228,30 @@ service cloud.firestore {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false;
     }
+    // Finans verileri yalnızca yönetici (admin) rolüne açıktır.
     match /finance_settings/{d} {
-      allow read: if fu();
-      allow write: if fu() && role() == 'admin';
+      allow read, write: if fu() && role() == 'admin';
     }
     match /finance_transactions/{id} {
-      allow read: if fu() && (
-        role() == 'admin'
-        || resource.data.payerBranch == branch()
-        || resource.data.shared == true
-      );
-      allow create: if fu() && (
-        role() == 'admin'
-        || (
-          request.resource.data.payerBranch == branch()
-          && (
-            request.resource.data.status == 'bekliyor'
-            || (
-              request.resource.data.status == 'onayli'
-              && request.resource.data.date == localToday()
-            )
-          )
-        )
-      );
-      allow update: if fu() && role() == 'admin';
-      allow delete: if fu() && (
-        role() == 'admin'
-        || (
-          resource.data.payerBranch == branch()
-          && resource.data.status == 'bekliyor'
-        )
-      );
+      allow read, create, update, delete: if fu() && role() == 'admin';
+    }
+    match /finance_installments/{id} {
+      allow read, create, update, delete: if fu() && role() == 'admin';
+    }
+    match /finance_accounts/{id} {
+      allow read, create, update, delete: if fu() && role() == 'admin';
+    }
+    match /finance_transfers/{id} {
+      allow read, create, update, delete: if fu() && role() == 'admin';
+    }
+    match /finance_credit_cards/{id} {
+      allow read, create, update, delete: if fu() && role() == 'admin';
+    }
+    match /finance_loans/{id} {
+      allow read, create, update, delete: if fu() && role() == 'admin';
+    }
+    match /finance_recurring/{id} {
+      allow read, create, update, delete: if fu() && role() == 'admin';
     }
 
     // Diğer her şey kapalı (Firestore varsayılanı)

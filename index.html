@@ -3449,6 +3449,8 @@ function updatePendingBadge(){
   }
 }
 function showTab(name,el){
+  // Üyeler bölümü yalnızca yönetici içindir.
+  if(name==='members' && (!currentUser || currentUser.role!=='admin')){ showToast('Üyeler bölümü yalnızca yöneticiye açıktır.','red'); return; }
   document.querySelectorAll('[id^="tab-"]').forEach(t=>t.classList.add('hidden'));
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   const tabEl=document.getElementById('tab-'+name);
@@ -7798,7 +7800,7 @@ async function loadBankaBasvurulari(button){
   const tl=v=>(v!=null?Number(v).toLocaleString('tr-TR')+' TL':'-');
   const tcGizli=v=>(v?'*******'+String(v).slice(-4):'-');
   snaps.docs.forEach(s=>{
-   const b=s.data(),card=document.createElement('div');card.className='card';
+   const b=bankaNormalize(s.data()),card=document.createElement('div');card.className='card';
    const title=document.createElement('h3');title.textContent=(b.adSoyad||'-')+(b.satisTutari!=null?' · '+tl(b.satisTutari):'');
    const detail=document.createElement('p');detail.style.whiteSpace='pre-wrap';
    const alindi=b.olusturuldu?.toDate?b.olusturuldu.toDate().toLocaleString('tr-TR'):'-';
@@ -7823,6 +7825,24 @@ async function loadBankaBasvurulari(button){
   });
  }catch(e){msg.textContent='Başvurular alınamadı. Firebase kuralları ve bağlantıyı kontrol edin. '+e.message;}
  finally{if(button)button.disabled=false;}
+}
+// Web formu (banka-basvuru.html) alanları ile CRM formu alanlarını ortak adlara çevirir.
+function bankaNormalize(d){
+ const bos=v=>(v===''||v==null)?null:v;
+ return {
+  ...d,
+  firma:d.firma||'DURSUNOĞLU İNŞAAT ELEKTRİK MALZEMELERİ SAN VE TİC LTD ŞTİ',
+  adSoyad:d.adSoyad??d.ad??'',
+  tcNo:d.tcNo??d.tc??'',
+  eposta:d.eposta??d.email??'',
+  satisTutari:d.satisTutari??d.satisBedeli??null,
+  krediVadesiAy:d.krediVadesiAy??d.vade??null,
+  kefilAdSoyad:bos(d.kefilAdSoyad??d.kefilAd),
+  kefilTcNo:bos(d.kefilTcNo??d.kefilTc),
+  kefilTel:bos(d.kefilTel),
+  rizaMetniVersiyon:d.rizaMetniVersiyon??d.rizaVersiyon??'',
+  not:d.not??d.notlar??''
+ };
 }
 function bankaEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function bankaYazdir(b){
