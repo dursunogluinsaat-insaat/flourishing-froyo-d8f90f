@@ -6861,7 +6861,14 @@ async function backupToGoogleDrive(){
 async function uploadJsonToDrive(data, now, silent){
   const pad = n => String(n).padStart(2,'0');
   const fileName = `emlak_crm_yedek_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.json`;
+  let folderId = null;
+  try {
+    folderId = await driveKlasorBul('root', 'CRM Yedekleri', true);
+  } catch(e) {
+    folderId = null;
+  }
   const metadata = { name: fileName, mimeType: 'application/json' };
+  if(folderId) metadata.parents = [folderId];
   const boundary = 'crmbackup_' + now.getTime();
   const body =
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metadata)}\r\n` +
