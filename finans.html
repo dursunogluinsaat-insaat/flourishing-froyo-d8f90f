@@ -177,7 +177,8 @@ function payerChoices(selected=""){
 }
 async function loadRecords(){let snaps=[];if(profile.role==="admin")snaps=[await getDocs(collection(db,"finance_transactions"))];else snaps=await Promise.all(userBranches().map(b=>getDocs(query(collection(db,"finance_transactions"),where("branch","==",b)))));const m=new Map();snaps.forEach(s=>s.docs.forEach(d=>m.set(d.id,{id:d.id,...d.data()})));records=[...m.values()].filter(r=>profile.role==="admin"||canAccessBranch(r.branch));render()}
 async function loadInstallments(){const C=collection(db,"finance_installments");const ds=profile.role==="admin"?(await getDocs(C)).docs:(await Promise.all(userBranches().map(b=>getDocs(query(C,where("branch","==",b)))))).flatMap(q=>q.docs);const m=new Map();ds.forEach(d=>m.set(d.id,{id:d.id,...d.data()}));installments=[...m.values()].filter(x=>profile.role==="admin"||canAccessBranch(x.branch));renderInstallments()}
-async function loadSettings(){try{if(profile?.role==="admin"){const c=await getDoc(doc(db,"finance_settings","categories"));if(c.exists())cats=c.data().categories||cats;const p=await getDoc(doc(db,"finance_settings","partners"));if(p.exists())partners=p.data().partners||partners;const br=await getDoc(doc(db,"finance_settings","branches"));if(br.exists()&&Array.isArray(br.data().branches)&&br.data().branches.length)branches=br.data().branches;
+let mutabakatKapanis="";
+async function loadSettings(){try{if(profile?.role==="admin"){const c=await getDoc(doc(db,"finance_settings","categories"));if(c.exists())cats=c.data().categories||cats;const mk=await getDoc(doc(db,"finance_settings","mutabakat"));mutabakatKapanis=mk.exists()?(mk.data().kapanisDonemi||""):"";const p=await getDoc(doc(db,"finance_settings","partners"));if(p.exists())partners=p.data().partners||partners;const br=await getDoc(doc(db,"finance_settings","branches"));if(br.exists()&&Array.isArray(br.data().branches)&&br.data().branches.length)branches=br.data().branches;
 const ar=await getDoc(doc(db,"finance_settings","approval_rules"));if(ar.exists())approvalRules={...approvalRules,...ar.data()}}else{const ub=userBranches()||[];ub.forEach(name=>{if(!branches.some(b=>b.name===name))branches.push({name,city:"",active:true})});branches=branches.filter(b=>ub.includes(b.name))}activeBranchNames().forEach(b=>{if(!partners[b])partners[b]=[]});refreshBranchSelectors();renderBranchAdmin();renderApprovalRules();await loadAccounts();await loadTransfers()}catch(e){console.warn(e)}}
 async function loadAccounts(){let s=await getDocs(collection(db,"finance_accounts"));accounts=s.docs.map(d=>({id:d.id,...d.data()})).filter(a=>profile.role==="admin"||canAccessBranch(a.branch));renderAccounts()}
 async function loadTransfers(){let s=await getDocs(collection(db,"finance_transfers"));transfers=s.docs.map(d=>({id:d.id,...d.data()})).filter(t=>profile.role==="admin"||canAccessBranch(t.branch));renderAccounts()}
@@ -249,12 +250,14 @@ function accountChoices(branch,selected=''){return accounts.filter(a=>a.branch==
 function showAccountModal(edit=null){if(profile.role!=="admin")return alert("Kasa/banka hesabını yalnızca yönetici düzenleyebilir.");const x=edit||{};$('modalroot').innerHTML=`<div class="modal-backdrop" id="backdrop"><div class="modal"><div class="modal-head"><h2>${edit?'Kasa / banka hesabını düzenle':'Yeni kasa / banka hesabı'}</h2><button type="button" id="closemodal" class="secondary">Kapat</button></div><form id="accountform"><div class="form-grid"><div class="field"><label>Şube</label><select id="abranch">${branchOptions(x.branch||allowedBranchNames()[0])}</select></div><div class="field"><label>Hesap türü</label><select id="atype">${['Banka','Kasa','POS'].map(v=>`<option ${x.type===v?'selected':''}>${v}</option>`).join('')}</select></div><div class="field"><label>Hesap adı</label><input id="aname" required value="${esc(x.name||'')}" placeholder="Örn. Edremit İş Bankası"></div><div class="field"><label>Banka adı</label><input id="abank" value="${esc(x.bank||'')}" placeholder="Örn. Türkiye İş Bankası"></div><div class="field"><label>Hesap sahibi</label><input id="aowner" value="${esc(x.owner||'')}" placeholder="Şirket / kişi adı"></div><div class="field full"><label>IBAN</label><input id="aiban" value="${esc(x.iban||'')}" placeholder="TR00 0000 0000 0000 0000 0000 00" maxlength="34"></div><div class="field"><label>Şube kodu</label><input id="abranchcode" value="${esc(x.branchCode||'')}"></div><div class="field"><label>Hesap no</label><input id="aaccountno" value="${esc(x.accountNo||'')}"></div><div class="field"><label>Para birimi</label><select id="acurrency">${['TRY','EUR','USD'].map(v=>`<option ${x.currency===v?'selected':''}>${v}</option>`).join('')}</select></div><div class="field"><label>Açılış bakiyesi</label><input id="aopening" type="number" step="0.01" value="${Number(x.openingBalance||0)}"></div></div><div class="notice">Banka hesaplarında IBAN ve hesap bilgilerini burada tutabilirsiniz. Kredi kartlarını ise Kart / Kredi bölümünden tanımlayın.</div><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" id="cancelmodal" class="secondary">Vazgeç</button><button>${edit?'Değişiklikleri kaydet':'Kaydet'}</button></div></form></div></div>`;const close=()=>$('backdrop')?.remove();$('closemodal').onclick=$('cancelmodal').onclick=close;$('accountform').onsubmit=async e=>{e.preventDefault();const iban=$('aiban').value.toUpperCase().replace(/\s+/g,'').trim();const data={branch:$('abranch').value,type:$('atype').value,name:$('aname').value.trim(),bank:$('abank').value.trim(),owner:$('aowner').value.trim(),iban,branchCode:$('abranchcode').value.trim(),accountNo:$('aaccountno').value.trim(),currency:$('acurrency').value,openingBalance:Number($('aopening').value||0),active:true,updatedAt:serverTimestamp()};if(!data.name)return;try{if(edit)await updateDoc(doc(db,'finance_accounts',edit.id),data);else await addDoc(collection(db,'finance_accounts'),{...data,createdBy:user.uid,createdAt:serverTimestamp()});close();await loadAccounts()}catch(err){alert('Hesap kaydedilemedi: '+err.message)}}}
 function showTransferModal(){const allowed=profile.role==='admin'?activeBranchNames():allowedBranchNames();$("modalroot").innerHTML=`<div class="modal-backdrop" id="backdrop"><div class="modal"><div class="modal-head"><h2>İç hesap transferi</h2><button type="button" id="closemodal" class="secondary">Kapat</button></div><form id="transferform"><div class="form-grid"><div class="field"><label>Şube</label><select id="tbranch">${allowed.map(x=>`<option>${x}</option>`).join('')}</select></div><div class="field"><label>Tarih</label><input id="tdate" type="date" required value="${today()}"></div><div class="field"><label>Kaynak hesap</label><select id="tfrom"></select></div><div class="field"><label>Hedef hesap</label><select id="tto"></select></div><div class="field"><label>Tutar (TL)</label><input id="tamount" type="number" min="0.01" step="0.01" required></div><div class="field"><label>Açıklama</label><input id="tdesc" required placeholder="Örn. kasa → banka"></div></div><div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" id="cancelmodal" class="secondary">Vazgeç</button><button>Transferi kaydet</button></div></form></div></div>`;const fill=()=>{const b=$("tbranch").value,opts=accountChoices(b);$("tfrom").innerHTML=opts;$("tto").innerHTML=opts};fill();$("tbranch").onchange=fill;const close=()=>$('backdrop')?.remove();$("closemodal").onclick=$("cancelmodal").onclick=close;$("transferform").onsubmit=async e=>{e.preventDefault();const branch=$("tbranch").value,from=$("tfrom").value,to=$("tto").value,amount=Number($("tamount").value);if(from===to)return alert('Kaynak ve hedef hesap farklı olmalı.');if(!from||!to)return alert('Önce hesap tanımlayın.');const d=$("tdate").value;if(d<dateBack30())return alert('En fazla 30 gün geriye dönük transfer girilebilir.');try{await addDoc(collection(db,'finance_transfers'),{branch,date:d,fromAccount:from,toAccount:to,amount,description:$("tdesc").value.trim(),status:d<today()&&profile.role!=='admin'?'pending':'approved',createdBy:user.uid,createdByEmail:user.email,createdAt:serverTimestamp()});close();await loadTransfers();await loadAccounts()}catch(err){alert('Transfer kaydedilemedi: '+err.message)}}}
 function renderSettlement(list){
+// Kapanmış dönemler (kapanisDonemi ve öncesi) bakiyeye girmez; kayıtlar yerinde kalır.
+const donemAcik=r=>!mutabakatKapanis||String(r.date||"").slice(0,7)>mutabakatKapanis;
 // Ortak mutabakatı SADECE Edremit şubesi için hesaplanır.
 // İstanbul %100 Şevket Yıldız'a ait olduğundan bu ekrana ve ortaklar arası borç/alacak hesabına dahil edilmez.
 const branch="Edremit", S={}, ps=partners[branch]||[];
 const ent=n=>S[n]??={name:n,branch,own:0,paid:0,incomeShare:0,collected:0};
 ps.forEach(p=>ent(p.name));
-list.filter(r=>r.status==="Ödendi" && !r.settlementPayment && !r.nonPL && (r.branch===branch || r.branch==="Ortak")).forEach(r=>{
+list.filter(r=>r.status==="Ödendi" && !r.settlementPayment && !r.nonPL && (r.branch===branch || r.branch==="Ortak") && donemAcik(r)).forEach(r=>{
   const ba=branchAmount(r,branch); // Ortak kayıtsa yalnız Edremit payını alır; İstanbul payını dışarıda bırakır.
   if(!ba)return;
   // Kendi payı yalnızca GİDERLER üzerinden hesaplanır. Gelir burada giderden düşülmez.
@@ -271,7 +274,7 @@ list.filter(r=>r.status==="Ödendi" && !r.settlementPayment && !r.nonPL && (r.br
 // Gider payı yalnız gerçek gider kayıtlarından; gelir payı yalnız gerçek gelir kayıtlarından hesaplanır.
 // Mutabakat yönü: ödenen gider + hak edilen gelir payı - gider payı - fiilen tahsil edilen gelir.
 // Pozitif bakiye = ortak alacaklı; negatif bakiye = ortak borçlu.
-const settlementBase=list.filter(r=>r.status==="Ödendi" && !r.settlementPayment && !r.nonPL && r.type==="expense" && (r.branch===branch || r.branch==="Ortak")).reduce((z,r)=>z+branchAmount(r,branch),0);
+const settlementBase=list.filter(r=>r.status==="Ödendi" && !r.settlementPayment && !r.nonPL && r.type==="expense" && (r.branch===branch || r.branch==="Ortak") && donemAcik(r)).reduce((z,r)=>z+branchAmount(r,branch),0);
 const shareTotal=ps.reduce((z,p)=>z+Number(p.share||0),0)||100;
 Object.values(S).forEach(x=>{
   const partner=ps.find(p=>p.name===x.name);
@@ -281,19 +284,8 @@ let rows=Object.values(S).map(x=>({
   ...x,
   net:Math.round((Number(x.paid||0)+Number(x.incomeShare||0)-Number(x.own||0)-Number(x.collected||0))*100)/100
 })).sort((a,b)=>b.net-a.net);
-const pv=$("period").value;
-if(pv==="month"||pv==="last"){
-  const pk=settlementPeriodKey(pv);
-  records.filter(r=>approved(r) && r.settlementPayment===true && r.branch==="Edremit" && r.settlementPeriod===pk).forEach(p=>{
-    const amt=Number(p.paidAmount||p.amount||0);
-    const from=rows.find(x=>x.name===(p.settlementFrom||p.paidBy));
-    const to=rows.find(x=>x.name===(p.settlementTo||p.person));
-    if(from) from.net=Math.round((from.net+amt)*100)/100;
-    if(to) to.net=Math.round((to.net-amt)*100)/100;
-  });
-  rows.sort((a,b)=>b.net-a.net);
-}
 $("settlerows").innerHTML=rows.length?rows.map(x=>`<tr><td><b>${esc(x.name)}</b><br><span class="muted small">Edremit</span></td><td class="num">${money(x.own)}</td><td class="num">${money(x.paid)}</td><td class="num green">${money(x.incomeShare)}</td><td class="num green">${money(x.collected)}</td><td class="num ${x.net>=0?"green":"red"}"><b>${money(Math.abs(x.net))}</b></td><td>${x.net>0?'<span class="status ok">Alacaklı</span>':x.net<0?'<span class="status no">Borçlu</span>':'<span class="status">Dengede</span>'}</td></tr>`).join(""):'<tr><td colspan="7" class="empty">Edremit ortaklık oranları tanımlandığında mutabakat burada oluşur.</td></tr>';
+const pv=$("period").value;
 const creditors=rows.filter(x=>x.net>.005), debtors=rows.filter(x=>x.net<-.005);
 const totalReceivable=creditors.reduce((s,x)=>s+x.net,0);
 $("m-settle").textContent=money(totalReceivable);
@@ -365,8 +357,12 @@ function showSettlementPaymentModal(fromPartner,toPartner,amount,periodValue){
         settlementFrom:fromPartner,settlementTo:toPartner,createdBy:user.uid,createdByEmail:user.email,
         createdAt:serverTimestamp(),updatedAt:serverTimestamp()
       });
+      if(!mutabakatKapanis||periodKey>mutabakatKapanis){
+        await setDoc(doc(db,"finance_settings","mutabakat"),{kapanisDonemi:periodKey,updatedAt:serverTimestamp()},{merge:true});
+        mutabakatKapanis=periodKey;
+      }
       close(); await loadRecords(); await loadAccounts();
-      alert("Mutabakat ödemesi kaydedildi.");
+      alert("Mutabakat ödemesi kaydedildi. "+periodKey+" dönemi kapandı; sonraki dönem sıfırdan başlar.");
     }catch(err){alert("Mutabakat ödemesi kaydedilemedi: "+err.message)}
   };
 }
@@ -387,6 +383,9 @@ async function cancelSettlementPayment(id){
   if(!confirm(msg))return;
   try{
     await deleteDoc(doc(db,"finance_transactions",id));
+    const kalan=records.filter(x=>x.id!==id&&x.settlementPayment===true).map(x=>x.settlementPeriod||"").filter(Boolean).sort();
+    mutabakatKapanis=kalan.length?kalan[kalan.length-1]:"";
+    await setDoc(doc(db,"finance_settings","mutabakat"),{kapanisDonemi:mutabakatKapanis,updatedAt:serverTimestamp()},{merge:true});
     await loadRecords();
     await loadAccounts();
     alert("Mutabakat ödemesi geri alındı. Dönemin borç/alacak bakiyesi yeniden açıldı.");
