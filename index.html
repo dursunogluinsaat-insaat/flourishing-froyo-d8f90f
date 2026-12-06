@@ -4944,17 +4944,10 @@ async function imzaliEksikler(klasorAd,altKlasor){
  const kokId=localStorage.getItem('crm_drive_kok_id');
  let belgeler=[], sozlesme=[];
  if(kokId){
-  const q1=encodeURIComponent("name='"+klasorAd.replace(/\\/g,'\\\\').replace(/'/g,"\\'")+"' and '"+kokId+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false");
-  const m=await driveApi('https://www.googleapis.com/drive/v3/files?q='+q1+'&fields=files(id)');
-  if(m.files&&m.files[0]){
-   const mid=m.files[0].id;
-   const q2=encodeURIComponent("'"+mid+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false");
-   const alt=await driveApi('https://www.googleapis.com/drive/v3/files?q='+q2+'&fields=files(id,name)&pageSize=100');
-   const bel=(alt.files||[]).find(f=>f.name==='Belgeler');
-   const soz=(alt.files||[]).find(f=>f.name===altKlasor);
-   if(bel) belgeler=await driveDosyaAdlari(bel.id);
-   if(soz) sozlesme=await driveDosyaAdlari(soz.id);
-  }
+  const belId=await driveBelgeKlasoru(klasorAd,'Belgeler',false);
+  const sozId=await driveBelgeKlasoru(klasorAd,altKlasor,false);
+  if(belId) belgeler=await driveDosyaAdlari(belId);
+  if(sozId) sozlesme=await driveDosyaAdlari(sozId);
  }
  const eksik=IMZALI_BELGELER.filter(b=>b.klasor==='SOZLESME'?sozlesme.length===0:!belgeler.some(n=>b.eslesir.test(n))).map(b=>b.ad);
  imzaliCache.set(key,{t:Date.now(),eksik});
@@ -7934,11 +7927,12 @@ async function driveKokKlasor(){
  localStorage.setItem('crm_drive_kok_id',k.id);
  return k.id;
 }
-async function driveKlasorBul(parentId,ad){
+async function driveKlasorBul(parentId,ad,olustur=true){
  const esc2=ad.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
  const q=encodeURIComponent("name='"+esc2+"' and '"+parentId+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false");
  const d=await driveApi('https://www.googleapis.com/drive/v3/files?q='+q+'&fields=files(id)');
  if(d.files&&d.files[0]) return d.files[0].id;
+ if(!olustur) return null;
  const k=await driveApi('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:ad,mimeType:'application/vnd.google-apps.folder',parents:[parentId]})});
  return k.id;
 }
@@ -7946,9 +7940,22 @@ async function driveMusteriKlasoru(ad){
  const kok=await driveKokKlasor();
  return driveKlasorBul(kok,ad);
 }
+// Satış/Kira sözleşmeleri ana kategori klasöründe (Satış Sözleşmeleri / Kira Sözleşmeleri) müşteri adıyla tutulur;
+// Belgeler ise müşterinin kendi klasöründe kalır.
+const DRIVE_KATEGORI=['Satış Sözleşmeleri','Kira Sözleşmeleri'];
+async function driveBelgeKlasoru(klasorAd,altKlasor,olustur=true){
+ const kok=await driveKokKlasor();
+ if(DRIVE_KATEGORI.includes(altKlasor)){
+  const kat=await driveKlasorBul(kok,altKlasor,olustur);
+  if(!kat) return null;
+  return driveKlasorBul(kat,klasorAd,olustur);
+ }
+ const m=await driveKlasorBul(kok,klasorAd,olustur);
+ if(!m) return null;
+ return altKlasor?driveKlasorBul(m,altKlasor,olustur):m;
+}
 async function driveDosyaYukle(klasorAd,file,altKlasor){
- let fid=await driveMusteriKlasoru(klasorAd);
- if(altKlasor) fid=await driveKlasorBul(fid,altKlasor);
+ const fid=await driveBelgeKlasoru(klasorAd,altKlasor||'',true);
  const boundary='crm'+Date.now();
  const meta=JSON.stringify({name:file.name,parents:[fid]});
  const body=new Blob(['--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+meta+'\r\n--'+boundary+'\r\nContent-Type: '+(file.type||'application/octet-stream')+'\r\n\r\n',file,'\r\n--'+boundary+'--']);
@@ -8054,12 +8061,10 @@ async function klasorIcerikYenile(ad){
  box.dataset.sekme=secili;
  box.innerHTML='<div style="color:#7a8a99;padding:12px 0">Yükleniyor...</div>';
  try{
-  const fid=await driveMusteriKlasoru(ad);
-  const altListe=await driveApi('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("'"+fid+"' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false")+'&fields=files(id,name)&pageSize=100');
-  const altFolder=(altListe.files||[]).find(f=>f.name===secili);
+  const hedefId=await driveBelgeKlasoru(ad,secili,false);
   let files=[];
-  if(altFolder){
-   const r=await driveApi('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("'"+altFolder.id+"' in parents and mimeType!='application/vnd.google-apps.folder' and trashed=false")+'&fields=files(id,name,size,modifiedTime,webViewLink)&orderBy=name&pageSize=200');
+  if(hedefId){
+   const r=await driveApi('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("'"+hedefId+"' in parents and mimeType!='application/vnd.google-apps.folder' and trashed=false")+'&fields=files(id,name,size,modifiedTime,webViewLink)&orderBy=name&pageSize=200');
    files=r.files||[];
   }
   const sekmeKart=sekmeListe.map(s=>{
