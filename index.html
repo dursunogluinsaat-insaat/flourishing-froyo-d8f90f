@@ -505,11 +505,6 @@ tr:hover td{background:#F4F9FC}
         <div class="field-row"><label>Soyad *</label><input type="text" id="regSoyad" placeholder="Yılmaz"/></div>
       </div>
       <div class="field-row">
-        <label>Kullanıcı adı *</label>
-        <input type="text" id="regUsername" placeholder="ahmetyilmaz" autocomplete="username"/>
-        <span class="hint">Giriş yaparken kullanacaksınız</span>
-      </div>
-      <div class="field-row">
         <label>E-posta *</label>
         <div style="position:relative">
           <input type="email" id="regEmail" placeholder="ahmet@email.com"/>
@@ -3163,10 +3158,14 @@ function selectRole(role,el){
   el.classList.add('selected');
 }
 
+// Kullanıcı adı artık e-postadan otomatik üretilir (ör. sevket.yildiz1967@gmail.com -> sevket.yildiz1967).
+function kullaniciAdiUret(email){
+  return String(email||'').split('@')[0].toLocaleLowerCase('tr-TR').replace(/[^a-z0-9._-]/g,'').slice(0,30);
+}
 async function startRegister(){
   const ad=document.getElementById('regAd').value.trim();
   const soyad=document.getElementById('regSoyad').value.trim();
-  const username=document.getElementById('regUsername').value.trim();
+  const username=kullaniciAdiUret(document.getElementById('regEmail')?.value||'');
   const email=document.getElementById('regEmail').value.trim();
   const tel=document.getElementById('regTel').value.trim();
   const pass=document.getElementById('regPass').value;
