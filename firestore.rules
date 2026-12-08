@@ -230,7 +230,8 @@ service cloud.firestore {
     }
     // Finans verileri yalnızca yönetici (admin) rolüne açıktır.
     match /finance_settings/{d} {
-      allow read, write: if fu() && role() == 'admin';
+      allow read: if fu();
+      allow write: if fu() && role() == 'admin';
     }
     match /finance_transactions/{id} {
       allow read, create, update, delete: if fu() && role() == 'admin';
