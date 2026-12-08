@@ -192,7 +192,7 @@ async function startUser(u){
       return loginError("Finans bölümüne erişim yetkiniz yok. Lütfen yöneticinizden yetki talep edin.");
     }
     profile=ps.data();
-    if(profile.active!==true||profile.approved!==true||profile.role!=="admin"){
+    if(profile.active!==true||profile.approved!==true){
       await signOut(auth);
       return loginError("Finans bölümüne erişim yetkiniz yok. Lütfen yöneticinizden yetki talep edin.");
     }
