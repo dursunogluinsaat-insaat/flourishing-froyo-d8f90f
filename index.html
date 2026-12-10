@@ -182,7 +182,7 @@ tr:hover td{background:#F4F9FC}
 <div id="apptNotifPopup"></div>
 <!-- EŞLEŞME UYARI MODALI -->
 <div id="alanHesapModal" class="modal-overlay hidden"><div class="modal-box" style="max-width:680px;max-height:92vh;overflow:auto">
-<style>#alanHesapModal input,#alanHesapModal select{padding:5px 7px!important;font-size:13px!important;height:32px;box-sizing:border-box}#alanHesapModal label{font-size:11px!important;margin-bottom:2px!important}#alanHesapModal .grid2{gap:6px 8px!important}#alanHesapModal .tapuGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px}#alanHesapModal .tapuGrid .span2{grid-column:span 2}</style>
+<style>#alanHesapModal input,#alanHesapModal select{padding:5px 7px!important;font-size:13px!important;height:32px;box-sizing:border-box}#alanHesapModal label{font-size:11px!important;margin-bottom:2px!important}#alanHesapModal .grid2{gap:6px 8px!important}#alanHesapModal .tapuGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px}#alanHesapModal .tapuGrid .span2{grid-column:span 2}#alanHesapModal .tapuGrid .span4{grid-column:span 4}</style>
 <div class="modal-title"><i class="ti ti-ruler-measure"></i> Arsa / İnşaat Alanı Hesabı</div>
 <h4 style="margin:10px 0 6px">Tapu Bilgileri</h4>
 <div class="tapuGrid">
@@ -196,24 +196,24 @@ tr:hover td{background:#F4F9FC}
   <div class="span2"><label>Arsa Sahibi T.C. / Vergi No</label><input id="ahMalikTc" oninput="ahHesapla()"></div>
 </div>
 <h4 style="margin:12px 0 6px">Arsa ve İnşaat Alanı</h4>
-<div class="grid2">
+<div class="tapuGrid">
   <div><label>Arsa Alanı (m²)</label><input id="ahArsa" type="number" min="0" step="0.01" oninput="ahHesapla()"></div>
-  <div><label>TAKS (taban alan oranı)</label><input id="ahTaks" type="number" min="0" step="0.01" placeholder="Örn. 0.40" oninput="ahHesapla()"></div>
-  <div><label>KAKS (emsal)</label><input id="ahKaks" type="number" min="0" step="0.01" placeholder="Örn. 1.20" oninput="ahHesapla()"></div>
-  <div><label>Kat Adedi</label><input id="ahKat" type="number" min="1" step="1" placeholder="Örn. 3" oninput="ahHesapla()"></div>
-  <div><label>Çıkma Alanı (emsal dışı, m²)</label><input id="ahCikma" type="number" min="0" step="0.01" oninput="ahHesapla()"></div>
+  <div><label>TAKS</label><input id="ahTaks" type="number" min="0" step="0.01" placeholder="0.40" oninput="ahHesapla()"></div>
+  <div><label>KAKS (emsal)</label><input id="ahKaks" type="number" min="0" step="0.01" placeholder="1.20" oninput="ahHesapla()"></div>
+  <div><label>Kat Adedi</label><input id="ahKat" type="number" min="1" step="1" placeholder="3" oninput="ahHesapla()"></div>
+  <div class="span2"><label>Çıkma Alanı (emsal dışı, m²)</label><input id="ahCikma" type="number" min="0" step="0.01" oninput="ahHesapla()"></div>
   <div><label>Arsa Sahibi Payı (%)</label><input id="ahSahipYuzde" type="number" min="0" max="100" step="0.01" oninput="ahHesapla()"></div>
-  <div><label>Müteahhit Payı (%) — otomatik</label><input id="ahYukleniciYuzde" readonly></div>
+  <div><label>Müteahhit Payı (%)</label><input id="ahYukleniciYuzde" readonly></div>
 </div>
 <h4 style="margin:12px 0 6px">Müteahhit Firma (bir kez girilir, sözleşmede otomatik gelir)</h4>
-<div class="grid2">
-  <div><label>Unvan</label><input id="ahMhAd" oninput="ahHesapla()"></div>
-  <div><label>Vergi No</label><input id="ahMhVergiNo" oninput="ahHesapla()"></div>
-  <div><label>Vergi Dairesi</label><input id="ahMhVD" oninput="ahHesapla()"></div>
-  <div><label>Adres</label><input id="ahMhAdres" oninput="ahHesapla()"></div>
-  <div><label>Telefon</label><input id="ahMhTel" oninput="ahHesapla()"></div>
-  <div><label>E-posta</label><input id="ahMhEmail" oninput="ahHesapla()"></div>
-  <div><label>Yetkili Kişi</label><input id="ahMhYetkili" oninput="ahHesapla()"></div>
+<div class="tapuGrid">
+  <div class="span2"><label>Unvan</label><input id="ahMhAd" oninput="ahHesapla()"></div>
+  <div class="span2"><label>Yetkili Kişi</label><input id="ahMhYetkili" oninput="ahHesapla()"></div>
+  <div class="span2"><label>Vergi No</label><input id="ahMhVergiNo" oninput="ahHesapla()"></div>
+  <div class="span2"><label>Vergi Dairesi</label><input id="ahMhVD" oninput="ahHesapla()"></div>
+  <div class="span2"><label>Telefon</label><input id="ahMhTel" oninput="ahHesapla()"></div>
+  <div class="span2"><label>E-posta</label><input id="ahMhEmail" oninput="ahHesapla()"></div>
+  <div class="span4"><label>Adres</label><input id="ahMhAdres" oninput="ahHesapla()"></div>
 </div>
 <div id="ahSonuc" style="margin-top:14px;background:#F4F8FC;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.8"></div>
 <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
