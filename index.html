@@ -201,7 +201,7 @@ tr:hover td{background:#F4F9FC}
   <div><label>TAKS</label><input id="ahTaks" type="number" min="0" step="0.01" placeholder="0.40" oninput="ahHesapla()"></div>
   <div><label>KAKS (emsal)</label><input id="ahKaks" type="number" min="0" step="0.01" placeholder="1.20" oninput="ahHesapla()"></div>
   <div><label>Kat Adedi</label><input id="ahKat" type="number" min="1" step="1" placeholder="3" oninput="ahHesapla()"></div>
-  <div class="span2"><label>Çıkma Alanı (emsal dışı, m²)</label><input id="ahCikma" type="number" min="0" step="0.01" oninput="ahHesapla()"></div>
+  <div class="span2"><label>Emsal Dışı Çıkma (otomatik %30)</label><input id="ahCikma" readonly></div>
   <div><label>Arsa Sahibi Payı (%)</label><input id="ahSahipYuzde" type="number" min="0" max="100" step="0.01" oninput="ahHesapla()"></div>
   <div><label>Müteahhit Payı (%)</label><input id="ahYukleniciYuzde" readonly></div>
 </div>
@@ -3515,13 +3515,13 @@ function updatePendingBadge(){
     else pb.classList.add('hidden');
   }
 }
-var AH_IDS=['ahArsa','ahTaks','ahKaks','ahKat','ahCikma','ahSahipYuzde','ahAda','ahParsel','ahPafta','ahSicil','ahTapuAlan','ahTapuCinsi','ahMalik','ahMalikTc','ahMhAd','ahMhVergiNo','ahMhVD','ahMhAdres','ahMhTel','ahMhEmail','ahMhYetkili'];
+var AH_IDS=['ahArsa','ahTaks','ahKaks','ahKat','ahSahipYuzde','ahAda','ahParsel','ahPafta','ahSicil','ahTapuAlan','ahTapuCinsi','ahMalik','ahMalikTc','ahMhAd','ahMhVergiNo','ahMhVD','ahMhAdres','ahMhTel','ahMhEmail','ahMhYetkili'];
 function ahNum(id){ return parseFloat(document.getElementById(id).value)||0; }
 function ahVal(id){ return (document.getElementById(id).value||'').trim(); }
 function ahTapuOku(){ return {ada:ahVal('ahAda'),parsel:ahVal('ahParsel'),pafta:ahVal('ahPafta'),sicil:ahVal('ahSicil'),alan:ahNum('ahTapuAlan'),cinsi:document.getElementById('ahTapuCinsi').value,malik:ahVal('ahMalik'),malikTc:ahVal('ahMalikTc')}; }
 function ahProfilOku(){ return {ad:ahVal('ahMhAd'),vergiNo:ahVal('ahMhVergiNo'),vd:ahVal('ahMhVD'),adres:ahVal('ahMhAdres'),tel:ahVal('ahMhTel'),email:ahVal('ahMhEmail'),yetkili:ahVal('ahMhYetkili')}; }
 function ahHesapla(){
-  const arsa=ahNum('ahArsa'), taks=ahNum('ahTaks'), kaks=ahNum('ahKaks'), kat=ahNum('ahKat'), cikmaGir=ahNum('ahCikma');
+  const arsa=ahNum('ahArsa'), taks=ahNum('ahTaks'), kaks=ahNum('ahKaks'), kat=ahNum('ahKat');
   const sahipRaw=document.getElementById('ahSahipYuzde').value;
   const sahipY=Math.min(100,Math.max(0,ahNum('ahSahipYuzde'))), yukY=100-sahipY;
   document.getElementById('ahYukleniciYuzde').value = sahipRaw==='' ? '' : yukY.toFixed(2);
@@ -3537,26 +3537,25 @@ function ahHesapla(){
   const taban=arsa*taks, kaksAlan=arsa*kaks, katAlan=taban*kat;
   const emsal=r2(Math.min(kaksAlan,katAlan));
   const sinir=katAlan<kaksAlan ? 'TAKS × kat adedi' : 'KAKS';
-  const ustSinir=r2(emsal*0.30);
-  const cikma=r2(Math.min(cikmaGir,ustSinir));
+  const cikma=r2(emsal*0.30);
+  document.getElementById('ahCikma').value = m2(cikma);
   const brut=r2(emsal+cikma);
   const sahipAlan=r2(brut*sahipY/100), yukAlan=r2(brut-sahipAlan);
   const td='padding:5px', tdR='padding:5px;text-align:right';
-  const uyari = cikmaGir>ustSinir ? `<div style="color:#B45309;margin-top:6px">Girilen çıkma ${m2(cikmaGir)}, %30 sınırı olan ${m2(ustSinir)} değerini aştığı için sınıra indirildi.</div>` : '';
   out.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:13px">
     <tr style="border-bottom:1px solid #D4E6F1"><th style="text-align:left;${td}">Kalem</th><th style="text-align:right;${td}">Alan</th></tr>
     <tr><td style="${td}">Taban alanı (arsa × TAKS)</td><td style="${tdR}">${m2(taban)}</td></tr>
     <tr><td style="${td}">KAKS ile izin verilen alan</td><td style="${tdR}">${m2(kaksAlan)}</td></tr>
     <tr><td style="${td}">TAKS × kat adedi</td><td style="${tdR}">${m2(katAlan)}</td></tr>
     <tr style="font-weight:700"><td style="${td}">Emsal alanı (sınır: ${sinir})</td><td style="${tdR}">${m2(emsal)}</td></tr>
-    <tr><td style="${td}">Emsal dışı çıkma (en fazla %30: ${m2(ustSinir)})</td><td style="${tdR}">${m2(cikma)}</td></tr>
+    <tr><td style="${td}">Emsal dışı çıkma (otomatik %30)</td><td style="${tdR}">${m2(cikma)}</td></tr>
     <tr style="font-weight:700;color:#1A5276;border-top:1px solid #D4E6F1"><td style="${td}">Brüt inşaat alanı</td><td style="${tdR}">${m2(brut)}</td></tr>
   </table>
   <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px">
     <tr style="border-bottom:1px solid #D4E6F1"><th style="text-align:left;${td}">Pay</th><th style="text-align:right;${td}">Oran</th><th style="text-align:right;${td}">Alan</th></tr>
     <tr><td style="${td}">Arsa sahibi</td><td style="${tdR}">%${r2(sahipY)}</td><td style="${tdR}">${m2(sahipAlan)}</td></tr>
     <tr><td style="${td}">Müteahhit</td><td style="${tdR}">%${r2(yukY)}</td><td style="${tdR}">${m2(yukAlan)}</td></tr>
-  </table>${uyari}`;
+  </table>`;
   window._ahSonuc={arsa,taks,kaks,kat,taban:r2(taban),kaksAlan:r2(kaksAlan),katAlan:r2(katAlan),emsal,cikma,insaat:brut,sinir,sahipY,yukY:r2(yukY),sahipAlan,yukAlan};
 }
 function openAlanHesap(){
