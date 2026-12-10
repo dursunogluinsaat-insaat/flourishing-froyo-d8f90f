@@ -188,6 +188,7 @@ tr:hover td{background:#F4F9FC}
   <div><label>TAKS (taban alan oranı)</label><input id="ahTaks" type="number" min="0" step="0.01" placeholder="Örn. 0.40" oninput="ahHesapla()"></div>
   <div><label>KAKS (emsal)</label><input id="ahKaks" type="number" min="0" step="0.01" placeholder="Örn. 1.20" oninput="ahHesapla()"></div>
   <div><label>Kat Adedi</label><input id="ahKat" type="number" min="1" step="1" placeholder="Örn. 3" oninput="ahHesapla()"></div>
+  <div><label>Çıkma Alanı (emsal dışı, m²)</label><input id="ahCikma" type="number" min="0" step="0.01" oninput="ahHesapla()"></div>
   <div><label>Arsa Sahibi Payı (%)</label><input id="ahSahipYuzde" type="number" min="0" max="100" step="0.01" oninput="ahHesapla()"></div>
   <div><label>Müteahhit Payı (%) — otomatik</label><input id="ahYukleniciYuzde" readonly></div>
 </div>
@@ -674,6 +675,7 @@ tr:hover td{background:#F4F9FC}
 
     <div class="tabs">
       <button class="tab active" onclick="showTab('home',this)"><i class="ti ti-home"></i> Ana Sayfa</button>
+      <button class="tab" onclick="openAlanHesap()"><i class="ti ti-ruler-measure"></i> Alan Hesabı</button>
       <button class="tab" onclick="showTab('dashboard',this)"><i class="ti ti-dashboard"></i> Dashboard</button>
       <button class="tab" id="tabPortfolio" onclick="showTab('portfolio',this)"><i class="ti ti-building"></i> Portföy</button>
       <button class="tab" id="tabAddPortfolio" onclick="showTab('addPortfolio',this)"><i class="ti ti-plus"></i> Portföy Ekle</button>
@@ -3493,30 +3495,44 @@ function updatePendingBadge(){
 }
 function ahNum(id){ return parseFloat(document.getElementById(id).value)||0; }
 function ahHesapla(){
-  const arsa=ahNum('ahArsa'), taks=ahNum('ahTaks'), kaks=ahNum('ahKaks'), kat=ahNum('ahKat');
+  const arsa=ahNum('ahArsa'), taks=ahNum('ahTaks'), kaks=ahNum('ahKaks'), kat=ahNum('ahKat'), cikmaGir=ahNum('ahCikma');
   const sahipRaw=document.getElementById('ahSahipYuzde').value;
   const sahipY=Math.min(100,Math.max(0,ahNum('ahSahipYuzde'))), yukY=100-sahipY;
   document.getElementById('ahYukleniciYuzde').value = sahipRaw==='' ? '' : yukY.toFixed(2);
-  try{ localStorage.setItem('crm_kk_girdi', JSON.stringify({ahArsa:document.getElementById('ahArsa').value,ahTaks:document.getElementById('ahTaks').value,ahKaks:document.getElementById('ahKaks').value,ahKat:document.getElementById('ahKat').value,ahSahipYuzde:sahipRaw})); }catch(e){}
+  try{ localStorage.setItem('crm_kk_girdi', JSON.stringify({ahArsa:document.getElementById('ahArsa').value,ahTaks:document.getElementById('ahTaks').value,ahKaks:document.getElementById('ahKaks').value,ahKat:document.getElementById('ahKat').value,ahCikma:document.getElementById('ahCikma').value,ahSahipYuzde:sahipRaw})); }catch(e){}
   const out=document.getElementById('ahSonuc');
   if(!(arsa>0 && taks>0 && kaks>0 && kat>0)){ out.innerHTML='Arsa alanı, TAKS, KAKS ve kat adedini girin.'; window._ahSonuc=null; return; }
   const r2=n=>Math.round(n*100)/100;
   const m2=n=>r2(n).toLocaleString('tr-TR',{maximumFractionDigits:2})+' m²';
   const taban=arsa*taks, kaksAlan=arsa*kaks, katAlan=taban*kat;
-  const insaat=r2(Math.min(kaksAlan,katAlan));
+  const emsal=r2(Math.min(kaksAlan,katAlan));
   const sinir=katAlan<kaksAlan ? 'TAKS × kat adedi' : 'KAKS';
-  const sahipAlan=r2(insaat*sahipY/100), yukAlan=r2(insaat-sahipAlan);
-  out.innerHTML=`<div>Taban alanı (arsa × TAKS): <b>${m2(taban)}</b></div>
-    <div>KAKS ile izin verilen alan: <b>${m2(kaksAlan)}</b></div>
-    <div>TAKS × kat adedi: <b>${m2(katAlan)}</b></div>
-    <div style="margin-top:6px">Gerçek inşaat alanı (küçük olan): <b style="color:#1A5276;font-size:15px">${m2(insaat)}</b> <span style="color:#777">— sınır: ${sinir}</span></div>
-    <div>Arsa sahibine düşen (%${r2(sahipY)}): <b>${m2(sahipAlan)}</b></div>
-    <div>Müteahhide düşen (%${r2(yukY)}): <b>${m2(yukAlan)}</b></div>`;
-  window._ahSonuc={arsa,taks,kaks,kat,taban:r2(taban),kaksAlan:r2(kaksAlan),katAlan:r2(katAlan),insaat,sinir,sahipY,yukY:r2(yukY),sahipAlan,yukAlan};
+  const ustSinir=r2(emsal*0.30);
+  const cikma=r2(Math.min(cikmaGir,ustSinir));
+  const brut=r2(emsal+cikma);
+  const sahipAlan=r2(brut*sahipY/100), yukAlan=r2(brut-sahipAlan);
+  const td='padding:5px';
+  const tdR='padding:5px;text-align:right';
+  const uyari = cikmaGir>ustSinir ? `<div style="color:#B45309;margin-top:6px">Girilen çıkma ${m2(cikmaGir)}, %30 sınırı olan ${m2(ustSinir)} değerini aştığı için sınıra indirildi.</div>` : '';
+  out.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:13px">
+    <tr style="border-bottom:1px solid #D4E6F1"><th style="text-align:left;${td}">Kalem</th><th style="text-align:right;${td}">Alan</th></tr>
+    <tr><td style="${td}">Taban alanı (arsa × TAKS)</td><td style="${tdR}">${m2(taban)}</td></tr>
+    <tr><td style="${td}">KAKS ile izin verilen alan</td><td style="${tdR}">${m2(kaksAlan)}</td></tr>
+    <tr><td style="${td}">TAKS × kat adedi</td><td style="${tdR}">${m2(katAlan)}</td></tr>
+    <tr style="font-weight:700"><td style="${td}">Emsal alanı (sınır: ${sinir})</td><td style="${tdR}">${m2(emsal)}</td></tr>
+    <tr><td style="${td}">Emsal dışı çıkma (en fazla %30: ${m2(ustSinir)})</td><td style="${tdR}">${m2(cikma)}</td></tr>
+    <tr style="font-weight:700;color:#1A5276;border-top:1px solid #D4E6F1"><td style="${td}">Brüt inşaat alanı</td><td style="${tdR}">${m2(brut)}</td></tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px">
+    <tr style="border-bottom:1px solid #D4E6F1"><th style="text-align:left;${td}">Pay</th><th style="text-align:right;${td}">Oran</th><th style="text-align:right;${td}">Alan</th></tr>
+    <tr><td style="${td}">Arsa sahibi</td><td style="${tdR}">%${r2(sahipY)}</td><td style="${tdR}">${m2(sahipAlan)}</td></tr>
+    <tr><td style="${td}">Müteahhit</td><td style="${tdR}">%${r2(yukY)}</td><td style="${tdR}">${m2(yukAlan)}</td></tr>
+  </table>${uyari}`;
+  window._ahSonuc={arsa,taks,kaks,kat,taban:r2(taban),kaksAlan:r2(kaksAlan),katAlan:r2(katAlan),emsal,cikma,insaat:brut,sinir,sahipY,yukY:r2(yukY),sahipAlan,yukAlan};
 }
 function openAlanHesap(){
   let k=null; try{ k=JSON.parse(localStorage.getItem('crm_kk_girdi')||'null'); }catch(e){}
-  if(k){ ['ahArsa','ahTaks','ahKaks','ahKat','ahSahipYuzde'].forEach(id=>{ if(k[id]!==undefined && k[id]!==null) document.getElementById(id).value=k[id]; }); }
+  if(k){ ['ahArsa','ahTaks','ahKaks','ahKat','ahCikma','ahSahipYuzde'].forEach(id=>{ if(k[id]!==undefined && k[id]!==null) document.getElementById(id).value=k[id]; }); }
   document.getElementById('alanHesapModal').classList.remove('hidden');
   ahHesapla();
 }
