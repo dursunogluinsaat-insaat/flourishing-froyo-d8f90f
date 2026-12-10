@@ -222,6 +222,10 @@ tr:hover td{background:#F4F9FC}
   <div class="span2"><label>E-posta</label><input id="ahMhEmail" oninput="ahHesapla()"></div>
   <div class="span4"><label>Adres</label><input id="ahMhAdres" oninput="ahHesapla()"></div>
 </div>
+<div style="margin-top:12px;display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap">
+  <button onclick="ahTemizle()"><i class="ti ti-eraser"></i> Temizle</button>
+  <button class="primary" onclick="ahHesapla()"><i class="ti ti-calculator"></i> Hesapla</button>
+</div>
 <div id="ahSonuc" style="margin-top:14px;background:#F4F8FC;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.8"></div>
 <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
   <button onclick="ahYazdir()"><i class="ti ti-printer"></i> Yazdır / PDF</button>
@@ -3578,6 +3582,23 @@ function openAlanHesap(){
   let g=null; try{ g=JSON.parse(localStorage.getItem('crm_kk_girdi')||'null'); }catch(e){}
   if(g){ AH_IDS.forEach(id=>{ const el=document.getElementById(id); if(el && g[id]!==undefined && g[id]!==null) el.value=g[id]; }); }
   document.getElementById('alanHesapModal').classList.remove('hidden');
+  ahHesapla();
+}
+function ahTemizle(){
+  if(!confirm('Alan hesabındaki tapu, çekme ve arsa bilgileri silinsin mi? Müteahhit firma bilgileri korunur.')) return;
+  AH_IDS.forEach(id=>{
+    if(id.indexOf('ahMh')===0) return;
+    const el=document.getElementById(id); if(!el) return;
+    if(el.tagName==='SELECT') el.selectedIndex=0; else el.value='';
+  });
+  document.getElementById('ahOn').value='5';
+  document.getElementById('ahArka').value='3';
+  document.getElementById('ahYan').value='3';
+  document.getElementById('ahCikma').value='';
+  document.getElementById('ahYukleniciYuzde').value='';
+  try{ localStorage.removeItem('crm_kk_girdi'); }catch(e){}
+  window._ahSonuc=null;
+  document.getElementById('ahSonuc').innerHTML='';
   ahHesapla();
 }
 function ahBelgeHtml(){
