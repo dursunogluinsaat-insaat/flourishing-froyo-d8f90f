@@ -3688,7 +3688,7 @@ function ahBelgeHtml(){
 <style>
 @page{size:A4;margin:10mm}
 *{box-sizing:border-box}
-body{font-family:Arial,sans-serif;font-size:11px;color:#111;margin:0;padding:14px}
+body{font-family:Arial,sans-serif;font-size:11px;color:#111;margin:0 auto;padding:14px;max-width:780px}
 h1{font-size:14px;margin:0;color:#1A5276}
 .sub{font-size:10px;color:#555;margin:2px 0 8px;padding-bottom:6px;border-bottom:2px solid #1A5276}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -3704,6 +3704,8 @@ th{background:#f5f8fb;font-size:9.5px;color:#444}
 tr.big td{font-weight:700;color:#1A5276;border-top:1.5px solid #1A5276}
 .full{grid-column:1 / -1}
 .kroki{break-inside:avoid;page-break-inside:avoid}
+.kroki table{width:100%}
+.box.full table{max-width:100%}
 .note{font-size:9px;color:#666;margin-top:4px}
 @media print{button{display:none}body{padding:0}}
 </style></head><body>
