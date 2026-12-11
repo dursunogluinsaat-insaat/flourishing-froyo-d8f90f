@@ -3728,6 +3728,11 @@ tr.big td{font-weight:700;color:#1A5276;border-top:1.5px solid #1A5276}
 <button onclick="window.print()">Yazdır / PDF</button>
 </body></html>`;
 }
+function ahHazirMi(){
+  ahHesapla();
+  if(!window._ahSonuc){ alert('Önce arsa alanı, TAKS, KAKS ve kat adedini girin.'); return false; }
+  return true;
+}
 function ahYazdir(){
   if(!ahHazirMi()) return;
   const w=window.open('','_blank');
