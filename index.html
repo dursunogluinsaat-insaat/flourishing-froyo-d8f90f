@@ -8244,10 +8244,6 @@ function bankaZorunluHata(d){
   const tel=x=>String(x||'').replace(/\D/g,'').length===11;
   if(!tc(d.tcNo)) return 'Müşteri T.C. kimlik no 11 haneli olmalı';
   if(!tel(d.tel)) return 'Müşteri telefonu zorunlu ve 11 haneli olmalı';
-  if(d.kefilAdSoyad){
-    if(!tc(d.kefilTcNo)) return 'Kefil T.C. kimlik no 11 haneli olmalı';
-    if(!tel(d.kefilTel)) return 'Kefil telefonu zorunlu ve 11 haneli olmalı';
-  }
   return null;
 }
 function bankaYazdirKart(b){ bankaAcYazdir(bankaKartHtml(b)); }
