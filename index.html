@@ -217,6 +217,11 @@ tr:hover td{background:#F4F9FC}
   <div><label>Arka Çekme (m)</label><input id="ahArka" type="number" min="0" step="0.01" value="3" oninput="ahHesapla()"></div>
   <div class="span2"><label>Yan Çekme, her yan (m)</label><input id="ahYan" type="number" min="0" step="0.01" value="3" oninput="ahHesapla()"></div>
 </div>
+<h4 style="margin:12px 0 6px">Kat Bölümleri (kroki için)</h4>
+<div class="tapuGrid">
+  <div><label>Zemin Kat Bölüm Sayısı</label><input id="ahZemBolum" type="number" min="1" step="1" value="1" oninput="ahHesapla()"></div>
+  <div><label>Üst Katlar Bölüm Sayısı</label><input id="ahUstBolum" type="number" min="1" step="1" value="1" oninput="ahHesapla()"></div>
+</div>
 <h4 style="margin:12px 0 6px">Müteahhit Firma (bir kez girilir, sözleşmede otomatik gelir)</h4>
 <div class="tapuGrid">
   <div class="span2"><label>Unvan</label><input id="ahMhAd" oninput="ahHesapla()"></div>
@@ -3531,7 +3536,7 @@ function updatePendingBadge(){
     else pb.classList.add('hidden');
   }
 }
-var AH_IDS=['ahGenislik','ahDerinlik','ahOn','ahArka','ahYan','ahTaks','ahKaks','ahKat','ahSahipYuzde','ahAda','ahParsel','ahPafta','ahSicil','ahTapuAlan','ahTapuCinsi','ahMalik','ahMalikTc','ahMalikTel','ahMalikEmail','ahMhAd','ahMhVergiNo','ahMhVD','ahMhAdres','ahMhTel','ahMhEmail','ahMhYetkili'];
+var AH_IDS=['ahGenislik','ahDerinlik','ahOn','ahArka','ahYan','ahZemBolum','ahUstBolum','ahTaks','ahKaks','ahKat','ahSahipYuzde','ahAda','ahParsel','ahPafta','ahSicil','ahTapuAlan','ahTapuCinsi','ahMalik','ahMalikTc','ahMalikTel','ahMalikEmail','ahMhAd','ahMhVergiNo','ahMhVD','ahMhAdres','ahMhTel','ahMhEmail','ahMhYetkili'];
 function ahNum(id){ return parseFloat(document.getElementById(id).value)||0; }
 function ahVal(id){ return (document.getElementById(id).value||'').trim(); }
 function ahTapuOku(){ return {ada:ahVal('ahAda'),parsel:ahVal('ahParsel'),pafta:ahVal('ahPafta'),sicil:ahVal('ahSicil'),alan:ahNum('ahTapuAlan'),cinsi:document.getElementById('ahTapuCinsi').value,malik:ahVal('ahMalik'),malikTc:ahVal('ahMalikTc'),malikTel:ahVal('ahMalikTel'),malikEmail:ahVal('ahMalikEmail')}; }
@@ -3564,6 +3569,9 @@ function ahHesapla(){
   document.getElementById('ahCikma').value = m2(cikma);
   const brut=r2(emsal+cikma);
   const sahipAlan=r2(brut*sahipY/100), yukAlan=r2(brut-sahipAlan);
+  const zemB=Math.max(1,Math.floor(ahNum('ahZemBolum')||1)), ustB=Math.max(1,Math.floor(ahNum('ahUstBolum')||1));
+  const krokiHtml=ahKrokiHtml({geo,W,D,on:onC,arka:arkaC,yan:yanC,taban,zarf,emsal,kat,zemB,ustB});
+  window._ahKrokiHtml=krokiHtml;
   const td='padding:5px', tdR='padding:5px;text-align:right';
   out.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:13px">
     <tr style="border-bottom:1px solid #D4E6F1"><th style="text-align:left;${td}">Kalem</th><th style="text-align:right;${td}">Alan</th></tr>
@@ -3580,8 +3588,49 @@ function ahHesapla(){
     <tr style="border-bottom:1px solid #D4E6F1"><th style="text-align:left;${td}">Pay</th><th style="text-align:right;${td}">Oran</th><th style="text-align:right;${td}">Alan</th></tr>
     <tr><td style="${td}">Arsa sahibi</td><td style="${tdR}">%${r2(sahipY)}</td><td style="${tdR}">${m2(sahipAlan)}</td></tr>
     <tr><td style="${td}">Müteahhit</td><td style="${tdR}">%${r2(yukY)}</td><td style="${tdR}">${m2(yukAlan)}</td></tr>
-  </table><div style="margin-top:6px;color:#555;font-size:12px">${cekmeNot}</div>`;
+  </table><div style="margin-top:6px;color:#555;font-size:12px">${cekmeNot}</div>${krokiHtml}`;
   window._ahSonuc={arsa,taks,kaks,kat,taban:r2(taban),kaksAlan:r2(kaksAlan),katAlan:r2(katAlan),emsal,cikma,insaat:brut,sinir,sahipY,yukY:r2(yukY),sahipAlan,yukAlan};
+}
+function ahKrokiHtml(d){
+  const fm=n=>(Math.round((Number(n)||0)*100)/100).toLocaleString('tr-TR',{maximumFractionDigits:2})+' m²';
+  if(!d.geo) return '<div style="margin-top:10px;color:#555;font-size:12px">Kroki için parsel genişlik ve derinliğini girin.</div>';
+  if(!(d.taban>0)) return '';
+  const sc=240/Math.max(d.W,d.D);
+  const PW=d.W*sc, PH=d.D*sc;
+  const ex=d.yan*sc, ey=d.arka*sc, ew=Math.max(0,d.W-2*d.yan)*sc, eh=Math.max(0,d.D-d.on-d.arka)*sc;
+  let bx=ex, by=ey, bw=0, bh=0;
+  if(d.zarf>0){ const s=Math.sqrt(Math.min(1,d.taban/d.zarf)); bw=ew*s; bh=eh*s; bx=ex+(ew-bw)/2; by=ey+(eh-bh)/2; }
+  let rem=d.emsal;
+  const zem=Math.min(d.taban,Math.max(0,rem)); rem-=zem;
+  const ust=[]; for(let i=0;i<Math.max(0,d.kat-1);i++){ const a=Math.min(d.taban,Math.max(0,rem)); ust.push(a); rem-=a; }
+  const ustAlan=ust.length?ust[0]:0;
+  function plan(title,floorArea,n){
+    const vertical=bw>=bh;
+    let g=`<rect x="0" y="0" width="${PW}" height="${PH}" fill="#fff" stroke="#333" stroke-width="1.5"/>`;
+    g+=`<rect x="${ex}" y="${ey}" width="${ew}" height="${eh}" fill="none" stroke="#888" stroke-dasharray="4 3"/>`;
+    g+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="#D6EAF8" stroke="#1A5276" stroke-width="1.5"/>`;
+    for(let i=1;i<n;i++){
+      if(vertical){ const x=bx+bw*i/n; g+=`<line x1="${x}" y1="${by}" x2="${x}" y2="${by+bh}" stroke="#1A5276" stroke-width="1.5"/>`; }
+      else { const y=by+bh*i/n; g+=`<line x1="${bx}" y1="${y}" x2="${bx+bw}" y2="${y}" stroke="#1A5276" stroke-width="1.5"/>`; }
+    }
+    for(let i=0;i<n;i++){
+      const cx=vertical?bx+bw*(i+0.5)/n:bx+bw/2;
+      const cy=vertical?by+bh/2:by+bh*(i+0.5)/n;
+      g+=`<text x="${cx}" y="${cy-3}" text-anchor="middle" font-size="11" font-family="Arial" fill="#1A5276">Bölüm ${i+1}</text>`;
+      g+=`<text x="${cx}" y="${cy+11}" text-anchor="middle" font-size="11" font-family="Arial" fill="#1A5276">${fm(floorArea/n)}</text>`;
+    }
+    g+=`<text x="${PW/2}" y="-3" text-anchor="middle" font-size="10" font-family="Arial" fill="#555">Arka</text>`;
+    g+=`<text x="${PW/2}" y="${PH+14}" text-anchor="middle" font-size="10" font-family="Arial" fill="#555">Yol (ön)</text>`;
+    return `<div><div style="font-size:12px;font-weight:700;color:#1A5276;margin-bottom:4px">${title}</div><svg viewBox="-10 -10 ${PW+20} ${PH+30}" width="${PW+20}" style="max-width:100%;height:auto">${g}</svg></div>`;
+  }
+  const td='padding:4px', tdR='padding:4px;text-align:right';
+  let table=`<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:8px"><tr style="border-bottom:1px solid #D4E6F1"><th style="text-align:left;${td}">Kat</th><th style="text-align:right;${td}">Alan</th><th style="text-align:right;${td}">Bölüm</th><th style="text-align:right;${td}">Bölüm alanı</th></tr>`;
+  table+=`<tr><td style="${td}">Zemin kat</td><td style="${tdR}">${fm(zem)}</td><td style="${tdR}">${d.zemB}</td><td style="${tdR}">${fm(zem/d.zemB)}</td></tr>`;
+  if(ust.length) table+=`<tr><td style="${td}">Tipik üst kat (${ust.length} kat)</td><td style="${tdR}">${fm(ustAlan)}</td><td style="${tdR}">${d.ustB}</td><td style="${tdR}">${fm(ustAlan/d.ustB)}</td></tr>`;
+  const total=zem+ust.reduce((a,b)=>a+b,0);
+  table+=`<tr style="font-weight:700;border-top:1px solid #D4E6F1"><td style="${td}">Toplam kullanılan alan</td><td style="${tdR}">${fm(total)}</td><td></td><td></td></tr></table>`;
+  const warn=(d.zemB>1||d.ustB>1)?`<div style="margin-top:6px;color:#8a4b08;font-size:12px">Bağımsız bölüm sayısı artırılırsa plan notlarına göre emsal dışı çıkma muafiyeti etkilenebilir. Mimarınızla doğrulayın.</div>`:'';
+  return `<div style="margin-top:12px"><div style="font-weight:700;color:#1A5276;margin-bottom:6px">Kroki (şematik)</div><div style="display:flex;gap:16px;flex-wrap:wrap">${plan('Zemin kat',zem,d.zemB)}${ust.length?plan('Tipik üst kat',ustAlan,d.ustB):''}</div>${table}${warn}<div style="margin-top:4px;color:#777;font-size:11px">Şematik gösterimdir; gerçek oda düzeni ve kapı pencere yerleri değildir.</div></div>`;
 }
 function openAlanHesap(){
   let g=null; try{ g=JSON.parse(localStorage.getItem('crm_kk_girdi')||'null'); }catch(e){}
@@ -3617,6 +3666,7 @@ function ahBelgeHtml(){
 <h2>Müteahhit Firma</h2><table>${row('Unvan',p.ad)}${row('Vergi Dairesi / No',[p.vd,p.vergiNo].filter(Boolean).join(' / '))}${row('Adres',p.adres)}${row('Telefon',p.tel)}${row('E-posta',p.email)}${row('Yetkili',p.yetkili)}</table>
 <h2>Alan Hesabı</h2><table><tr><th>Kalem</th><th>Alan</th></tr>${row('Taban alanı (arsa × TAKS)',m2(r.taban))}${row('KAKS ile izin verilen alan',m2(r.kaksAlan))}${row('TAKS × kat adedi',m2(r.katAlan))}${row('Emsal alanı (sınır: '+r.sinir+')',m2(r.emsal))}${row('Emsal dışı çıkma (en fazla %30)',m2(r.cikma))}<tr class="big"><td>Brüt inşaat alanı</td><td>${m2(r.insaat)}</td></tr></table>
 <h2>Pay Dağılımı</h2><table><tr><th>Pay</th><th>Oran</th><th>Alan</th></tr><tr><td>Arsa sahibi</td><td>%${r.sahipY}</td><td>${m2(r.sahipAlan)}</td></tr><tr><td>Müteahhit</td><td>%${r.yukY}</td><td>${m2(r.yukAlan)}</td></tr></table>
+${window._ahKrokiHtml||''}
 <p style="font-size:11px;color:#555">Bu belge ön hesaptır. Kesin alanlar imar durumu, yapı ruhsatı ve mimari proje ile belirlenir.</p>
 <button onclick="window.print()">Yazdır / PDF</button></body></html>`;
 }
