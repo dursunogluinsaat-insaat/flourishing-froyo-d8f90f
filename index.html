@@ -3680,22 +3680,53 @@ function ahTemizle(){
 function ahBelgeHtml(){
   const r=window._ahSonuc, t=ahTapuOku(), p=ahProfilOku();
   const m2=n=>(Math.round((Number(n)||0)*100)/100).toLocaleString('tr-TR',{maximumFractionDigits:2})+' m²';
-  const row=(a,b)=>`<tr><td>${a}</td><td>${b||'—'}</td></tr>`;
+  const row=(a,b)=>`<tr><td class="k">${a}</td><td class="v">${b||'—'}</td></tr>`;
+  const numRow=(a,b,c)=>`<tr><td>${a}</td><td class="n">${b}</td><td class="n">${c}</td></tr>`;
+  const bigRow=(a,b)=>`<tr class="big"><td>${a}</td><td class="n">${b}</td></tr>`;
+  const kroki=window._ahKrokiHtml||'';
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Arsa ve İnşaat Alanı Hesabı</title>
-<style>body{font-family:Arial,sans-serif;font-size:13px;margin:24px;color:#111}h2{color:#1A5276;margin:18px 0 6px;font-size:15px}table{width:100%;border-collapse:collapse;margin-bottom:8px}td,th{border:1px solid #ccc;padding:5px 7px;text-align:left}th{background:#EAF2F8}.big td{font-weight:bold;color:#1A5276}@media print{button{display:none}}</style></head><body>
-<h1 style="font-size:18px;margin:0">DURSUNOĞLU İNŞAAT GAYRİMENKUL</h1><div>Arsa ve İnşaat Alanı Hesabı — ${new Date().toLocaleDateString('tr-TR')}</div>
-<h2>Tapu Bilgileri</h2><table>${row('Ada',t.ada)}${row('Parsel',t.parsel)}${row('Pafta',t.pafta)}${row('Tapu Sicil / BB No',t.sicil)}${row('Tapu Cinsi',t.cinsi)}${row('Tapu Alanı',t.alan?m2(t.alan):'')}${row('Arsa Sahibi',t.malik)}${row('Arsa Sahibi T.C. / Vergi No',t.malikTc)}${row('Arsa Sahibi Telefon',t.malikTel)}${row('Arsa Sahibi E-posta',t.malikEmail)}</table>
-<h2>Müteahhit Firma</h2><table>${row('Unvan',p.ad)}${row('Vergi Dairesi / No',[p.vd,p.vergiNo].filter(Boolean).join(' / '))}${row('Adres',p.adres)}${row('Telefon',p.tel)}${row('E-posta',p.email)}${row('Yetkili',p.yetkili)}</table>
-<h2>Alan Hesabı</h2><table><tr><th>Kalem</th><th>Alan</th></tr>${row('Taban alanı (arsa × TAKS)',m2(r.taban))}${row('KAKS ile izin verilen alan',m2(r.kaksAlan))}${row('TAKS × kat adedi',m2(r.katAlan))}${row('Emsal alanı (sınır: '+r.sinir+')',m2(r.emsal))}${row('Emsal dışı çıkma (girilen çıkmalar)',m2(r.cikma))}<tr class="big"><td>Brüt inşaat alanı</td><td>${m2(r.insaat)}</td></tr></table>
-<h2>Pay Dağılımı</h2><table><tr><th>Pay</th><th>Oran</th><th>Alan</th></tr><tr><td>Arsa sahibi</td><td>%${r.sahipY}</td><td>${m2(r.sahipAlan)}</td></tr><tr><td>Müteahhit</td><td>%${r.yukY}</td><td>${m2(r.yukAlan)}</td></tr></table>
-${window._ahKrokiHtml||''}
-<p style="font-size:11px;color:#555">Bu belge ön hesaptır. Kesin alanlar imar durumu, yapı ruhsatı ve mimari proje ile belirlenir.</p>
-<button onclick="window.print()">Yazdır / PDF</button></body></html>`;
-}
-function ahHazirMi(){
-  ahHesapla();
-  if(!window._ahSonuc){ alert('Önce arsa alanı, TAKS, KAKS ve kat adedini girin.'); return false; }
-  return true;
+<style>
+@page{size:A4;margin:10mm}
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;font-size:11px;color:#111;margin:0;padding:14px}
+h1{font-size:14px;margin:0;color:#1A5276}
+.sub{font-size:10px;color:#555;margin:2px 0 8px;padding-bottom:6px;border-bottom:2px solid #1A5276}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.box{border:1px solid #d5dee6;border-radius:6px;padding:6px 8px;margin-bottom:8px;break-inside:avoid}
+h2{font-size:10px;margin:0 0 4px;text-transform:uppercase;letter-spacing:.04em;padding:3px 6px;border-radius:4px}
+.h-g{background:#E9F7EF;color:#1E8449}.h-b{background:#EAF2F8;color:#1A5276}.h-p{background:#F4ECF7;color:#6C3483}.h-o{background:#FEF5E7;color:#9C640C}.h-t{background:#E8F8F5;color:#117A65}.h-n{background:#EBEDEF;color:#1B2631}
+table{width:100%;border-collapse:collapse}
+td,th{padding:2.5px 4px;border-bottom:1px solid #edf1f5;text-align:left;vertical-align:top;font-size:10.5px}
+td.k{color:#555;width:44%}
+td.v{font-weight:600}
+td.n{text-align:right;white-space:nowrap}
+th{background:#f5f8fb;font-size:9.5px;color:#444}
+tr.big td{font-weight:700;color:#1A5276;border-top:1.5px solid #1A5276}
+.full{grid-column:1 / -1}
+.kroki{break-inside:avoid;page-break-inside:avoid}
+.note{font-size:9px;color:#666;margin-top:4px}
+@media print{button{display:none}body{padding:0}}
+</style></head><body>
+<h1>DURSUNOĞLU İNŞAAT GAYRİMENKUL</h1>
+<div class="sub">Arsa ve İnşaat Alanı Hesabı — ${new Date().toLocaleDateString('tr-TR')}</div>
+<div class="grid2">
+  <div class="box"><h2 class="h-g">Arsa Sahibi</h2><table>${row('Ad Soyad / Unvan',t.malik)}${row('T.C. / Vergi No',t.malikTc)}${row('Telefon',t.malikTel)}${row('E-posta',t.malikEmail)}</table></div>
+  <div class="box"><h2 class="h-b">Tapu Bilgileri</h2><table>${row('Ada / Parsel',[t.ada&&('Ada '+t.ada),t.parsel&&('Parsel '+t.parsel)].filter(Boolean).join(' / '))}${row('Pafta',t.pafta)}${row('Tapu Sicil / BB No',t.sicil)}${row('Tapu Cinsi',t.cinsi)}${row('Tapu Alanı',t.alan?m2(t.alan):'')}</table></div>
+  <div class="box"><h2 class="h-n">Müteahhit Firma</h2><table>${row('Unvan',p.ad)}${row('Vergi Dairesi / No',[p.vd,p.vergiNo].filter(Boolean).join(' / '))}${row('Adres',p.adres)}${row('Telefon',p.tel)}${row('E-posta',p.email)}${row('Yetkili',p.yetkili)}</table></div>
+  <div class="box"><h2 class="h-p">Pay Dağılımı</h2><table><tr><th>Pay</th><th class="n">Oran</th><th class="n">Alan</th></tr>${numRow('Arsa sahibi','%'+r.sahipY,m2(r.sahipAlan))}${numRow('Müteahhit','%'+r.yukY,m2(r.yukAlan))}</table></div>
+  <div class="box full"><h2 class="h-o">Alan Hesabı</h2><table>
+    ${numRow('Taban alanı (arsa × TAKS)','',m2(r.taban))}
+    ${numRow('KAKS ile izin verilen alan','',m2(r.kaksAlan))}
+    ${numRow('TAKS × kat adedi','',m2(r.katAlan))}
+    ${numRow('Emsal alanı (sınır: '+r.sinir+')','',m2(r.emsal))}
+    ${numRow('Emsal dışı çıkma (girilen çıkmalar)','',m2(r.cikma))}
+    ${bigRow('Brüt inşaat alanı',m2(r.insaat))}
+  </table></div>
+</div>
+<div class="kroki">${kroki}</div>
+<div class="note">Bu belge ön hesaptır. Kesin alanlar imar durumu, yapı ruhsatı ve mimari proje ile belirlenir.</div>
+<button onclick="window.print()">Yazdır / PDF</button>
+</body></html>`;
 }
 function ahYazdir(){
   if(!ahHazirMi()) return;
