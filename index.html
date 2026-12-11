@@ -219,7 +219,7 @@ tr:hover td{background:#F4F9FC}
   <div><label>Arsa Sahibi Payı (%)</label><input id="ahSahipYuzde" type="number" min="0" max="100" step="0.01" oninput="ahHesapla()"></div>
   <div><label>Müteahhit Payı (%)</label><input id="ahYukleniciYuzde" readonly></div>
 </div>
-<h4 style="margin:12px 0 6px">Çekme Mesafeleri ve Üst Kat Çıkmaları <span style="font-weight:400;font-size:11px;color:#7b5b20">(belediye imar durumuna göre girin)</span></h4>
+<h4 style="margin:12px 0 6px">Çekme Mesafeleri ve Üst Kat Çıkmaları <span style="font-weight:400;font-size:11px;color:#7b5b20">(çekmeler belediye imar durumuna göre; çıkma toplamı üst katlara eşit dağıtılır)</span></h4>
 <div class="tapuGrid">
   <div><label>Parsel Genişliği (m)</label><input id="ahGenislik" type="number" min="0" step="0.01" oninput="ahHesapla()"></div>
   <div><label>Parsel Derinliği (m)</label><input id="ahDerinlik" type="number" min="0" step="0.01" oninput="ahHesapla()"></div>
@@ -3583,8 +3583,10 @@ function ahHesapla(){
   const hasCik = geo && (cikOn+cikArka+cikYan)>0;
   let bwC=0, bhC=0;
   if(geo && zarf>0){ const sC=Math.sqrt(Math.min(1,taban/zarf)); bwC=Math.max(0,W-2*yanC)*sC; bhC=Math.max(0,D-onC-arkaC)*sC; }
-  const ustPlate = hasCik ? r2((bwC+2*cikYan)*(bhC+cikOn+cikArka)) : r2(taban);
-  const cikma = r2(Math.max(0,ustPlate-taban)*Math.max(0,kat-1));
+  const cikTotal = hasCik ? r2(bwC*cikOn + 2*bhC*cikYan + bwC*cikArka) : 0;
+  const cikma = cikTotal;
+  const perFloor = (hasCik && kat>1) ? r2(cikTotal/(kat-1)) : 0;
+  const ustPlate = r2(taban + perFloor);
   const cikNot = !hasCik ? '' : (cikma>0.3*emsal ? 'Çıkma alanı emsalin %30\'unu aşıyor; genel sınırın bu parsel için geçerli olup olmadığını mimarınızla doğrulayın.' : 'Çıkmalar girilen ölçülere göre hesaplandı ve emsal dışı sayıldı; geçerliliğini mimarınızla doğrulayın.');
   document.getElementById('ahCikma').value = m2(cikma);
   const brut=r2(emsal+cikma);
