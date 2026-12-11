@@ -376,10 +376,10 @@ tr:hover td{background:#F4F9FC}
         </div>
         <div class="grid2" style="margin-bottom:8px">
           <div><label>Ad Soyad / Unvan *</label><input type="text" id="sfT1Ad"></div>
-          <div><label>T.C. Kimlik No / Vergi No</label><input type="text" id="sfT1Tc" maxlength="11"></div>
+          <div><label>T.C. Kimlik No *</label><input type="text" id="sfT1Tc" maxlength="11" inputmode="numeric" autocomplete="off" placeholder="11 haneli TC" oninput="this.value=this.value.replace(/\D/g,'').slice(0,11)"></div>
         </div>
         <div class="grid2">
-          <div><label>Telefon</label><input type="tel" id="sfT1Tel" oninput="formatTelefon(this)" maxlength="17" placeholder="05__ ___ __ __"></div>
+          <div><label>Telefon *</label><input type="tel" id="sfT1Tel" inputmode="tel" autocomplete="tel" oninput="formatTelefon(this)" maxlength="17" placeholder="05__ ___ __ __"></div>
           <div><label>Adres</label><input type="text" id="sfT1Adres"></div>
         </div>
       </div>
@@ -394,10 +394,10 @@ tr:hover td{background:#F4F9FC}
         </div>
         <div class="grid2" style="margin-bottom:8px">
           <div><label>Ad Soyad / Unvan *</label><input type="text" id="sfT2Ad"></div>
-          <div><label>T.C. Kimlik No / Vergi No</label><input type="text" id="sfT2Tc" maxlength="11"></div>
+          <div><label>T.C. Kimlik No *</label><input type="text" id="sfT2Tc" maxlength="11" inputmode="numeric" autocomplete="off" placeholder="11 haneli TC" oninput="this.value=this.value.replace(/\D/g,'').slice(0,11)"></div>
         </div>
         <div class="grid2">
-          <div><label>Telefon</label><input type="tel" id="sfT2Tel" oninput="formatTelefon(this)" maxlength="17" placeholder="05__ ___ __ __"></div>
+          <div><label>Telefon *</label><input type="tel" id="sfT2Tel" inputmode="tel" autocomplete="tel" oninput="formatTelefon(this)" maxlength="17" placeholder="05__ ___ __ __"></div>
           <div><label>Adres</label><input type="text" id="sfT2Adres"></div>
         </div>
       </div>
@@ -5692,6 +5692,10 @@ function createSozlesmeBelge(){
   const t1Ad=g('sfT1Ad'), t2Ad=g('sfT2Ad'), bedel=g('sfBedel');
   if(!t1Ad||!t2Ad){showToast('Taraf adları zorunludur','red');return;}
   if(!bedel){showToast(isS?'Satış bedeli zorunludur':'Kira bedeli zorunludur','red');return;}
+  for(const [t,rol] of [['T1',isS?'Satıcı':'Kiraya veren'],['T2',isS?'Alıcı':'Kiracı']]){
+    if(!/^\d{11}$/.test(g('sf'+t+'Tc'))){showToast(rol+' T.C. kimlik no 11 haneli olmalı','red');return;}
+    if(g('sf'+t+'Tel').replace(/\D/g,'').length!==11){showToast(rol+' telefonu zorunlu ve 11 haneli olmalı','red');return;}
+  }
 
   const firma=JSON.parse(localStorage.getItem('crm_sys_settings')||'{}');
   const data={
