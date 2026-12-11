@@ -376,10 +376,10 @@ tr:hover td{background:#F4F9FC}
         </div>
         <div class="grid2" style="margin-bottom:8px">
           <div><label>Ad Soyad / Unvan *</label><input type="text" id="sfT1Ad"></div>
-          <div><label>T.C. Kimlik No *</label><input type="text" id="sfT1Tc" maxlength="11" inputmode="numeric" autocomplete="off" placeholder="11 haneli TC" oninput="this.value=this.value.replace(/\D/g,'').slice(0,11)"></div>
+          <div><label>T.C. Kimlik No *</label><input type="text" id="sfT1Tc" maxlength="11" inputmode="numeric" autocomplete="off" placeholder="11 haneli TC" oninput="this.value=this.value.replace(/\D/g,'').slice(0,11);sfDogrula('T1')"></div>
         </div>
         <div class="grid2">
-          <div><label>Telefon *</label><input type="tel" id="sfT1Tel" inputmode="tel" autocomplete="tel" oninput="formatTelefon(this)" maxlength="17" placeholder="05__ ___ __ __"></div>
+          <div><label>Telefon *</label><input type="tel" id="sfT1Tel" inputmode="tel" autocomplete="tel" oninput="formatTelefon(this);sfDogrula('T1')" maxlength="17" placeholder="05__ ___ __ __"></div>
           <div><label>Adres</label><input type="text" id="sfT1Adres"></div>
         </div>
       </div>
@@ -394,10 +394,10 @@ tr:hover td{background:#F4F9FC}
         </div>
         <div class="grid2" style="margin-bottom:8px">
           <div><label>Ad Soyad / Unvan *</label><input type="text" id="sfT2Ad"></div>
-          <div><label>T.C. Kimlik No *</label><input type="text" id="sfT2Tc" maxlength="11" inputmode="numeric" autocomplete="off" placeholder="11 haneli TC" oninput="this.value=this.value.replace(/\D/g,'').slice(0,11)"></div>
+          <div><label>T.C. Kimlik No *</label><input type="text" id="sfT2Tc" maxlength="11" inputmode="numeric" autocomplete="off" placeholder="11 haneli TC" oninput="this.value=this.value.replace(/\D/g,'').slice(0,11);sfDogrula('T2')"></div>
         </div>
         <div class="grid2">
-          <div><label>Telefon *</label><input type="tel" id="sfT2Tel" inputmode="tel" autocomplete="tel" oninput="formatTelefon(this)" maxlength="17" placeholder="05__ ___ __ __"></div>
+          <div><label>Telefon *</label><input type="tel" id="sfT2Tel" inputmode="tel" autocomplete="tel" oninput="formatTelefon(this);sfDogrula('T2')" maxlength="17" placeholder="05__ ___ __ __"></div>
           <div><label>Adres</label><input type="text" id="sfT2Adres"></div>
         </div>
       </div>
@@ -500,7 +500,7 @@ tr:hover td{background:#F4F9FC}
 
     </div>
     <div style="display:flex;gap:8px;margin-top:1.25rem">
-      <button class="primary" onclick="createSozlesmeBelge()" style="flex:1"><i class="ti ti-file-check"></i> Sözleşmeyi Oluştur</button>
+      <button class="primary" onclick="createSozlesmeBelge(true)" style="flex:1"><i class="ti ti-file-check"></i> Sözleşmeyi Oluştur</button>
       <button onclick="closeSozlesmeForm()">İptal</button>
     </div>
   </div>
@@ -5684,18 +5684,33 @@ function trTarih(d){
   return new Date(d).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
 }
 
-function createSozlesmeBelge(){
+function sfDogrula(t,zorla){
+  const tc=document.getElementById('sf'+t+'Tc'), tel=document.getElementById('sf'+t+'Tel');
+  if(!tc||!tel) return true;
+  const tcV=tc.value.trim(), telV=tel.value.replace(/\D/g,'');
+  const isle=(el,deger,msg)=>{
+    const bos=!deger, ok=!bos&&msg===null;
+    const goster=zorla||!bos;
+    el.style.borderColor=(goster&&!ok)?'#c0392b':'';
+    el.style.background=(goster&&!ok)?'#fdf2f2':'';
+    el.title=(goster&&!ok)?msg:'';
+    return ok;
+  };
+  const tcOk=isle(tc,tcV,/^\d{11}$/.test(tcV)?null:'11 haneli T.C. kimlik no girin');
+  const telOk=isle(tel,telV,telV.length===11?null:'11 haneli telefon girin');
+  return tcOk&&telOk;
+}
+function createSozlesmeBelge(kullanici){
   const tur=document.getElementById('sfTur').value;
   const isS=tur==='satis';
   const g=id=>document.getElementById(id).value.trim();
 
   const t1Ad=g('sfT1Ad'), t2Ad=g('sfT2Ad'), bedel=g('sfBedel');
+  // T.C. ve telefon kontrolü: kullanıcı butona bastığında zorla işaretle, otomatik önizlemede sessiz kal
+  const tarafOk=[sfDogrula('T1',!!kullanici),sfDogrula('T2',!!kullanici)].every(Boolean);
+  if(kullanici&&!tarafOk){showToast('Kırmızı işaretli T.C. kimlik no (11 hane) ve telefon (11 hane) alanlarını doldurun','red');return;}
   if(!t1Ad||!t2Ad){showToast('Taraf adları zorunludur','red');return;}
   if(!bedel){showToast(isS?'Satış bedeli zorunludur':'Kira bedeli zorunludur','red');return;}
-  for(const [t,rol] of [['T1',isS?'Satıcı':'Kiraya veren'],['T2',isS?'Alıcı':'Kiracı']]){
-    if(!/^\d{11}$/.test(g('sf'+t+'Tc'))){showToast(rol+' T.C. kimlik no 11 haneli olmalı','red');return;}
-    if(g('sf'+t+'Tel').replace(/\D/g,'').length!==11){showToast(rol+' telefonu zorunlu ve 11 haneli olmalı','red');return;}
-  }
 
   const firma=JSON.parse(localStorage.getItem('crm_sys_settings')||'{}');
   const data={
