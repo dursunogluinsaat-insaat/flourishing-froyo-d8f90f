@@ -8239,6 +8239,17 @@ function bankaKartHtml(b){
   '<script>window.onload=function(){setTimeout(function(){window.focus();window.print();},400);};<\/script></body></html>';
  return html;
 }
+function bankaZorunluHata(d){
+  const tc=x=>/^\d{11}$/.test(String(x||'').trim());
+  const tel=x=>String(x||'').replace(/\D/g,'').length===11;
+  if(!tc(d.tcNo)) return 'Müşteri T.C. kimlik no 11 haneli olmalı';
+  if(!tel(d.tel)) return 'Müşteri telefonu zorunlu ve 11 haneli olmalı';
+  if(d.kefilAdSoyad){
+    if(!tc(d.kefilTcNo)) return 'Kefil T.C. kimlik no 11 haneli olmalı';
+    if(!tel(d.kefilTel)) return 'Kefil telefonu zorunlu ve 11 haneli olmalı';
+  }
+  return null;
+}
 function bankaYazdirKart(b){ bankaAcYazdir(bankaKartHtml(b)); }
 /* ============ DRIVE — MÜŞTERİ DOSYALARI ============ */
 const DRIVE_CLIENT_ID='506593684457-l1pio7rgr21151srm5prchmjva0o48li.apps.googleusercontent.com';
@@ -8696,8 +8707,8 @@ function bankaFormuDoldur(id){
   rizaMetniVersiyon:'banka-basvuru-v1',not:c.not||'',
   ek:{saticiAd:belge?.t1Ad||'',saticiTc:belge?.t1Tc||'',saticiTel:belge?.t1Tel||'',il:belge?.il||'',ilce:belge?.ilce||'',mahalle:belge?.mahalle||'',mulkAdres:[belge?.mahalle,belge?.ilce,belge?.il].filter(Boolean).join(' / ')}
  });
- document.getElementById('bfYazdir').onclick=()=>bankaYazdirKart(topla());
- document.getElementById('bfEpostaBtn').onclick=()=>bankaEpostaTaslagi(topla());
+ document.getElementById('bfYazdir').onclick=()=>{const e=bankaZorunluHata(topla());if(e){showToast(e,'red');return;}bankaYazdirKart(topla());};
+ document.getElementById('bfEpostaBtn').onclick=()=>{const e=bankaZorunluHata(topla());if(e){showToast(e,'red');return;}bankaEpostaTaslagi(topla());};
  document.getElementById('bfRizaBtn').onclick=()=>bankaRizaYazdir(topla());
  document.getElementById('bfDriveBtn').onclick=()=>bankaDriveKaydet(topla(),document.getElementById('bfDriveBtn'),c);
 }
@@ -8797,8 +8808,8 @@ function bankaFormuDoldurEski(id){
   rizaMetniVersiyon:'banka-basvuru-v1',not:taban.not,
   ek:{saticiAd:belge?.t1Ad||'',saticiTc:belge?.t1Tc||'',saticiTel:belge?.t1Tel||'',il:belge?.il||'',ilce:belge?.ilce||'',mahalle:belge?.mahalle||'',mulkAdres:[belge?.mahalle,belge?.ilce,belge?.il].filter(Boolean).join(' / ')}
  });
- document.getElementById('bfYazdir').onclick=()=>bankaYazdirKart(topla());
- document.getElementById('bfEpostaBtn').onclick=()=>bankaEpostaTaslagi(topla());
+ document.getElementById('bfYazdir').onclick=()=>{const e=bankaZorunluHata(topla());if(e){showToast(e,'red');return;}bankaYazdirKart(topla());};
+ document.getElementById('bfEpostaBtn').onclick=()=>{const e=bankaZorunluHata(topla());if(e){showToast(e,'red');return;}bankaEpostaTaslagi(topla());};
 }
 async function importWebRequest(inboxId,button){
  button.disabled=true;
