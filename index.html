@@ -753,10 +753,10 @@ tr:hover td{background:#F4F9FC}
       <button class="tab" id="settingsTab" onclick="showTab('settings',this)" style="display:none"><i class="ti ti-settings"></i> Ayarlar</button>
       <button class="tab" id="logTab" onclick="showTab('islemler',this)" style="display:none"><i class="ti ti-history"></i> İşlem Geçmişi</button>
       <button class="tab" id="finansTab" onclick="window.open('/finans.html','_blank','noopener')" style="display:none"><i class="ti ti-coin"></i> Finans</button>
+      <button class="tab" id="kiraArtisBtn" onclick="showTab('home',document.querySelectorAll('.tab')[0]);kiraArtisAc(true)"><i class="ti ti-calendar-dollar"></i> Kira artışları</button>
     </div>
     <!-- ANA SAYFA -->
     <div id="tab-home">
-      <div style="margin-bottom:1rem"><button id="kiraArtisBtn" onclick="kiraArtisAc()" style="background:#E67E22;color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer"><i class="ti ti-calendar-dollar"></i> Kira artışları</button></div>
       <div id="kiraArtisListesi" class="hidden"></div>
 
       <!-- ADMİN: Bekleyen Üye Uyarısı -->
@@ -6171,9 +6171,10 @@ function kiraWhatsAppLink(d,a,yeni){
   const msg=`Merhaba ${d.t2Ad||''}, ${adres} adresindeki kiralanan taşınmazın kira artış tarihi ${tarih} olarak yaklaşmaktadır.${yeniCumle} Dursunoğlu İnşaat`;
   return `https://wa.me/${t}?text=${encodeURIComponent(msg)}`;
 }
-function kiraArtisAc(){
+function kiraArtisAc(zorla){
   const el=document.getElementById('kiraArtisListesi'); if(!el) return;
-  el.classList.toggle('hidden'); if(!el.classList.contains('hidden')) renderKiraArtislari();
+  if(zorla===true) el.classList.remove('hidden'); else el.classList.toggle('hidden');
+  if(!el.classList.contains('hidden')) renderKiraArtislari();
 }
 function renderKiraArtislari(){
   const el=document.getElementById('kiraArtisListesi'); if(!el) return;
