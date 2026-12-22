@@ -756,7 +756,8 @@ tr:hover td{background:#F4F9FC}
     </div>
     <!-- ANA SAYFA -->
     <div id="tab-home">
-      <div id="kiraArtisListesi"></div>
+      <div style="margin-bottom:1rem"><button id="kiraArtisBtn" onclick="kiraArtisAc()" style="background:#E67E22;color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer"><i class="ti ti-calendar-dollar"></i> Kira artışları</button></div>
+      <div id="kiraArtisListesi" class="hidden"></div>
 
       <!-- ADMİN: Bekleyen Üye Uyarısı -->
       <div id="adminPendingAlert" class="hidden" style="background:#FEF9E7;border:1.5px solid #F39C12;border-radius:12px;padding:1.1rem 1.25rem;margin-bottom:1.25rem;display:flex;align-items:flex-start;gap:14px">
@@ -6170,9 +6171,15 @@ function kiraWhatsAppLink(d,a,yeni){
   const msg=`Merhaba ${d.t2Ad||''}, ${adres} adresindeki kiralanan taşınmazın kira artış tarihi ${tarih} olarak yaklaşmaktadır.${yeniCumle} Dursunoğlu İnşaat`;
   return `https://wa.me/${t}?text=${encodeURIComponent(msg)}`;
 }
+function kiraArtisAc(){
+  const el=document.getElementById('kiraArtisListesi'); if(!el) return;
+  el.classList.toggle('hidden'); if(!el.classList.contains('hidden')) renderKiraArtislari();
+}
 function renderKiraArtislari(){
   const el=document.getElementById('kiraArtisListesi'); if(!el) return;
   const liste=kiraArtisAdaylari();
+  const btn=document.getElementById('kiraArtisBtn');
+  if(btn) btn.innerHTML='<i class="ti ti-calendar-dollar"></i> Kira artışları'+(liste.length?' ('+liste.length+' yaklaşan)':'');
   const tufe=kiraTufeAl();
   const rows=liste.map(({d,a,gun})=>{
     const yeni=kiraYeniBedel(d);
