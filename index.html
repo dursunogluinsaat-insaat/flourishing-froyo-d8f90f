@@ -6154,19 +6154,34 @@ function kiraArtisAdaylari(){
   });
   return out.sort((x,y)=>x.a-y.a);
 }
-function kiraWhatsAppLink(d,a){
+function kiraTufeAl(){ const v=localStorage.getItem('kiraTufe_'+new Date().getFullYear()); return v===null?'':v; }
+function kiraTufeKaydet(v){ localStorage.setItem('kiraTufe_'+new Date().getFullYear(), v); renderKiraArtislari(); }
+function kiraYeniBedel(d){
+  const t=parseFloat(String(kiraTufeAl()).replace(',','.')); const b=Number(d.bedel||0);
+  if(isNaN(t)||!b) return null;
+  return Math.round(b*(1+t/100)*100)/100;
+}
+const kiraFmt=n=>Number(n).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' TL';
+function kiraWhatsAppLink(d,a,yeni){
   let t=String(d.t2Tel||'').replace(/\D/g,''); if(t.startsWith('0')) t=t.slice(1); if(!t.startsWith('90')) t='90'+t;
   const tarih=a.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'});
   const adres=d.acikAdres||d.mahalle||'';
-  const msg=`Merhaba ${d.t2Ad||''}, ${adres} adresindeki kiralanan taşınmazın kira artış tarihi ${tarih} olarak yaklaşmaktadır. Yeni kira bedeli ayrıca bildirilecektir. Dursunoğlu İnşaat`;
+  const yeniCumle=(yeni!==null&&yeni!==undefined)?` Yeni aylık kira bedeli ${kiraFmt(yeni)} olarak belirlenmiştir.`:' Yeni kira bedeli ayrıca bildirilecektir.';
+  const msg=`Merhaba ${d.t2Ad||''}, ${adres} adresindeki kiralanan taşınmazın kira artış tarihi ${tarih} olarak yaklaşmaktadır.${yeniCumle} Dursunoğlu İnşaat`;
   return `https://wa.me/${t}?text=${encodeURIComponent(msg)}`;
 }
 function renderKiraArtislari(){
   const el=document.getElementById('kiraArtisListesi'); if(!el) return;
   const liste=kiraArtisAdaylari();
   if(!liste.length){ el.innerHTML=''; return; }
+  const tufe=kiraTufeAl();
+  const rows=liste.map(({d,a,gun})=>{
+    const yeni=kiraYeniBedel(d);
+    const yeniTxt=yeni===null?'<span style="color:#b45309">TÜFE girin</span>':`yeni kira: <b>${kiraFmt(yeni)}</b>`;
+    return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid #f0e0b0"><div style="flex:1;min-width:200px"><b>${esc(d.t2Ad||'-')}</b> · ${esc(d.t2Tel||'-')}<br><small>${esc(d.acikAdres||d.mahalle||'')} · artış: ${a.toLocaleDateString('tr-TR')} (${gun} gün kaldı) · mevcut: ${kiraFmt(d.bedel||0)} · ${yeniTxt}</small></div><a href="${kiraWhatsAppLink(d,a,yeni)}" target="_blank" rel="noopener" style="background:#25D366;color:#fff;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:13px"><i class="ti ti-brand-whatsapp"></i> WhatsApp'ta aç</a></div>`;
+  }).join('');
   el.innerHTML='<div style="background:#FFF8E1;border:1.5px solid #F39C12;border-radius:10px;padding:12px 16px;margin-bottom:1rem"><div style="font-weight:700;margin-bottom:8px"><i class="ti ti-calendar-dollar"></i> Yaklaşan kira artışları (30 gün)</div>'+
-    liste.map(({d,a,gun})=>`<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid #f0e0b0"><div style="flex:1;min-width:200px"><b>${esc(d.t2Ad||'-')}</b> · ${esc(d.t2Tel||'-')}<br><small>${esc(d.acikAdres||d.mahalle||'')} · artış: ${a.toLocaleDateString('tr-TR')} (${gun} gün kaldı) · mevcut bedel: ${Number(d.bedel||0).toLocaleString('tr-TR')} TL</small></div><a href="${kiraWhatsAppLink(d,a)}" target="_blank" rel="noopener" style="background:#25D366;color:#fff;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:13px"><i class="ti ti-brand-whatsapp"></i> WhatsApp'ta aç</a></div>`).join('')+'</div>';
+    `<div style="margin-bottom:8px;font-size:13px">Bu yılki TÜFE (%): <input id="kiraTufeInput" type="number" step="0.01" value="${esc(tufe)}" onchange="kiraTufeKaydet(this.value)" style="width:110px;margin-left:6px"></div>`+rows+'</div>';
 }
 function checkReminders(){
   renderKiraArtislari();
