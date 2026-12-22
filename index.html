@@ -5593,6 +5593,16 @@ function saveSozlesmeBelgeleri(item){
   });
 }
 
+function sozlesmeMusteriListeleriniDoldur(){
+  ['T1','T2'].forEach(t=>{
+    const sel=document.getElementById('sf'+t+'MusteriSec'); if(!sel) return;
+    const prev=sel.value;
+    sel.innerHTML='<option value="">— Kayıtlı müşteriden seç —</option>'+
+      [...customers].sort((a,b)=>String(a.ad||'').localeCompare(String(b.ad||''),'tr'))
+        .map(c=>`<option value="${esc(c.id)}">${esc(c.ad||'')}${c.tel?' — '+esc(c.tel):''}</option>`).join('');
+    sel.value=prev;
+  });
+}
 function sozlesmeMusteriSec(t){
   const id=document.getElementById('sf'+t+'MusteriSec').value;
   if(!id) return;
