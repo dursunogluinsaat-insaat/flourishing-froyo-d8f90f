@@ -6173,13 +6173,12 @@ function kiraWhatsAppLink(d,a,yeni){
 function renderKiraArtislari(){
   const el=document.getElementById('kiraArtisListesi'); if(!el) return;
   const liste=kiraArtisAdaylari();
-  if(!liste.length){ el.innerHTML=''; return; }
   const tufe=kiraTufeAl();
   const rows=liste.map(({d,a,gun})=>{
     const yeni=kiraYeniBedel(d);
     const yeniTxt=yeni===null?'<span style="color:#b45309">TÜFE girin</span>':`yeni kira: <b>${kiraFmt(yeni)}</b>`;
     return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-top:1px solid #f0e0b0"><div style="flex:1;min-width:200px"><b>${esc(d.t2Ad||'-')}</b> · ${esc(d.t2Tel||'-')}<br><small>${esc(d.acikAdres||d.mahalle||'')} · artış: ${a.toLocaleDateString('tr-TR')} (${gun} gün kaldı) · mevcut: ${kiraFmt(d.bedel||0)} · ${yeniTxt}</small></div><a href="${kiraWhatsAppLink(d,a,yeni)}" target="_blank" rel="noopener" style="background:#25D366;color:#fff;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:13px"><i class="ti ti-brand-whatsapp"></i> WhatsApp'ta aç</a></div>`;
-  }).join('');
+  }).join('')||'<div style="font-size:13px;color:#666;padding:4px 0">30 gün içinde kira artışı olan sözleşme yok.</div>';
   el.innerHTML='<div style="background:#FFF8E1;border:1.5px solid #F39C12;border-radius:10px;padding:12px 16px;margin-bottom:1rem"><div style="font-weight:700;margin-bottom:8px"><i class="ti ti-calendar-dollar"></i> Yaklaşan kira artışları (30 gün)</div>'+
     `<div style="margin-bottom:8px;font-size:13px">Bu yılki TÜFE (%): <input id="kiraTufeInput" type="number" step="0.01" value="${esc(tufe)}" onchange="kiraTufeKaydet(this.value)" style="width:110px;margin-left:6px"></div>`+rows+'</div>';
 }
