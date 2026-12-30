@@ -221,8 +221,10 @@ tr:hover td{background:#F4F9FC}
 </div>
 <h4 style="margin:12px 0 6px">Çekme Mesafeleri ve Üst Kat Çıkmaları <span style="font-weight:400;font-size:11px;color:#7b5b20">(çekmeler belediye imar durumuna göre; çıkma toplamı üst katlara eşit dağıtılır)</span></h4>
 <div class="tapuGrid">
-  <div><label>Parsel Genişliği (m)</label><input id="ahGenislik" type="number" min="0" step="0.01" oninput="ahHesapla()"></div>
-  <div><label>Parsel Derinliği (m)</label><input id="ahDerinlik" type="number" min="0" step="0.01" oninput="ahHesapla()"></div>
+  <div class="span4"><label>Parsel köşe noktaları (X, Y metre) — köşeleri sırayla girin, kenar uzunlukları otomatik hesaplanır</label>
+    <div id="ahKoseRows"></div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:4px;flex-wrap:wrap"><button onclick="ahKoseEkle()"><i class="ti ti-plus"></i> Köşe ekle</button><span style="font-size:12px;color:#555">Parsel alanı (köşelerden): <b id="ahPolyAlan">—</b></span></div>
+  </div>
   <div><label>Ön Çekme (m)</label><input id="ahOn" type="number" min="0" step="0.01" placeholder="5" oninput="ahHesapla()"></div>
   <div><label>Arka Çekme (m)</label><input id="ahArka" type="number" min="0" step="0.01" placeholder="3" oninput="ahHesapla()"></div>
   <div class="span2"><label>Yan Çekme, her yan (m)</label><input id="ahYan" type="number" min="0" step="0.01" placeholder="3" oninput="ahHesapla()"></div>
@@ -3551,50 +3553,128 @@ function updatePendingBadge(){
     else pb.classList.add('hidden');
   }
 }
-var AH_IDS=['ahGenislik','ahDerinlik','ahOn','ahArka','ahYan','ahCikOn','ahCikArka','ahCikYan','ahZemBolum','ahUstBolum','ahTaks','ahKaks','ahKat','ahSahipYuzde','ahAda','ahParsel','ahPafta','ahSicil','ahTapuAlan','ahMalik','ahMalikTc','ahMalikTel','ahMalikEmail','ahMhAd','ahMhVergiNo','ahMhVD','ahMhAdres','ahMhTel','ahMhEmail','ahMhYetkili'];
+var AH_IDS=['ahOn','ahArka','ahYan','ahCikOn','ahCikArka','ahCikYan','ahZemBolum','ahUstBolum','ahTaks','ahKaks','ahKat','ahSahipYuzde','ahAda','ahParsel','ahPafta','ahSicil','ahTapuAlan','ahMalik','ahMalikTc','ahMalikTel','ahMalikEmail','ahMhAd','ahMhVergiNo','ahMhVD','ahMhAdres','ahMhTel','ahMhEmail','ahMhYetkili'];
 function ahNum(id){ return parseFloat(document.getElementById(id).value)||0; }
 function ahVal(id){ return (document.getElementById(id).value||'').trim(); }
 function ahTapuOku(){ return {ada:ahVal('ahAda'),parsel:ahVal('ahParsel'),pafta:ahVal('ahPafta'),sicil:ahVal('ahSicil'),alan:ahNum('ahTapuAlan'),cinsi:'Arsa',malik:ahVal('ahMalik'),malikTc:ahVal('ahMalikTc'),malikTel:ahVal('ahMalikTel'),malikEmail:ahVal('ahMalikEmail')}; }
 function ahProfilOku(){ return {ad:ahVal('ahMhAd'),vergiNo:ahVal('ahMhVergiNo'),vd:ahVal('ahMhVD'),adres:ahVal('ahMhAdres'),tel:ahVal('ahMhTel'),email:ahVal('ahMhEmail'),yetkili:ahVal('ahMhYetkili')}; }
+var AH_KOSE_KEY='crm_kk_poligon';
+var AH_CEPHE_ADLARI={'':'Seçilmedi','on':'Ön cephe','arka':'Arka cephe','yan':'Yan cephe','yok':'Cephe değil'};
+function ahKoseRender(list){
+  const rows=(list&&list.length)?list:[{x:'',y:'',c:''},{x:'',y:'',c:''},{x:'',y:'',c:''},{x:'',y:'',c:''}];
+  const izgara='display:grid;grid-template-columns:44px 1fr 1fr 1.3fr 1.3fr 30px;gap:6px;align-items:center';
+  document.getElementById('ahKoseRows').innerHTML=
+    `<div style="${izgara};font-size:11px;color:#555;margin-bottom:2px"><span>Köşe</span><span>X (m)</span><span>Y (m)</span><span>Kenar (sonraki köşe)</span><span>Cephe</span><span></span></div>`+
+    rows.map((k,i)=>`<div class="ahKoseSatir" style="${izgara};margin-bottom:4px"><span style="font-weight:700">K${i+1}</span><input class="ahKx" type="number" step="0.01" value="${k.x===undefined||k.x===null?'':k.x}" oninput="ahHesapla()"><input class="ahKy" type="number" step="0.01" value="${k.y===undefined||k.y===null?'':k.y}" oninput="ahHesapla()"><span class="ahKenar" style="font-size:12px">—</span><select class="ahKc" onchange="ahHesapla()">${['','on','arka','yan','yok'].map(v=>`<option value="${v}"${(k.c||'')===v?' selected':''}>${AH_CEPHE_ADLARI[v]}</option>`).join('')}</select><button onclick="ahKoseSil(${i})" title="Köşeyi sil" style="padding:2px 6px">✕</button></div>`).join('');
+}
+function ahKoseOku(){
+  return Array.from(document.querySelectorAll('#ahKoseRows .ahKoseSatir')).map(r=>({x:r.querySelector('.ahKx').value,y:r.querySelector('.ahKy').value,c:r.querySelector('.ahKc').value}));
+}
+function ahKoseEkle(){ const l=ahKoseOku(); l.push({x:'',y:'',c:''}); ahKoseRender(l); ahHesapla(); }
+function ahKoseSil(i){ const l=ahKoseOku(); if(l.length<=3){ alert('En az 3 köşe gerekir.'); return; } l.splice(i,1); ahKoseRender(l); ahHesapla(); }
+function ahSignedAlan(P){ let s=0; for(let i=0;i<P.length;i++){ const a=P[i], b=P[(i+1)%P.length]; s+=a[0]*b[1]-b[0]*a[1]; } return s/2; }
+function ahKenarlar(P){
+  return P.map((a,i)=>{ const b=P[(i+1)%P.length]; const dx=b[0]-a[0], dy=b[1]-a[1]; const len=Math.hypot(dx,dy); return {len:len, ux:len?dx/len:0, uy:len?dy/len:0}; });
+}
+function ahOrtalama(arr){ return arr.reduce((s,p)=>[s[0]+p[0]/arr.length, s[1]+p[1]/arr.length],[0,0]); }
+// mul=+1: her kenarı içeri (bina yönü) S[i] kadar kaydırır; mul=-1: dışarı
+function ahOffset(P,S,mul){
+  const n=P.length, ed=ahKenarlar(P), sgn=ahSignedAlan(P)>0?1:-1;
+  const A=ed.map((e,i)=>[P[i][0]+S[i]*(-mul*sgn*e.uy), P[i][1]+S[i]*(mul*sgn*e.ux)]);
+  const V=[];
+  for(let i=0;i<n;i++){
+    const a=(i-1+n)%n;
+    const d1=ed[a], d2=ed[i], A1=A[a], A2=A[i];
+    const den=d1.ux*d2.uy-d1.uy*d2.ux;
+    if(Math.abs(den)<1e-9){ V.push(A2); continue; }
+    const t=((A2[0]-A1[0])*d2.uy-(A2[1]-A1[1])*d2.ux)/den;
+    V.push([A1[0]+t*d1.ux, A1[1]+t*d1.uy]);
+  }
+  return V;
+}
+function ahGeo(kose,onC,arkaC,yanC){
+  const n=kose.length;
+  if(n<3) return {hata:'en az 3 köşe gerekli'};
+  const P=kose.map(k=>[parseFloat(k.x),parseFloat(k.y)]);
+  if(P.some(p=>!isFinite(p[0])||!isFinite(p[1]))) return {hata:'tüm köşelerin X ve Y değerleri girilmeli'};
+  const sa=ahSignedAlan(P);
+  if(Math.abs(sa)<1e-6) return {hata:'köşe sırası ya da değerleri bir alan oluşturmuyor'};
+  const ed=ahKenarlar(P);
+  let tip=kose.map(k=>k.c||'');
+  if(tip.every(c=>!c)){ let mi=0; ed.forEach((e,i)=>{ if(e.len>ed[mi].len) mi=i; }); tip=ed.map((e,i)=>i===mi?'on':'yan'); }
+  else tip=tip.map(c=>c||'yan');
+  const S=tip.map(t=>t==='on'?onC:t==='arka'?arkaC:t==='yan'?yanC:0);
+  const Q=ahOffset(P,S,1);
+  const qa=ahSignedAlan(Q);
+  // Çekmeler çok büyükse kenarlar ters döner; yön korunmuyorsa alan geçersiz sayılır
+  const qed=ahKenarlar(Q);
+  const ters=qed.some((e,i)=>e.len>1e-9 && (e.ux*ed[i].ux+e.uy*ed[i].uy)<0);
+  const zarf=(!ters && qa*sa>0)?Math.abs(qa):0;
+  return {hata:null,P:P,alan:Math.abs(sa),tip:tip,Q:Q,zarf:zarf};
+}
+function ahKenarYaz(kose){
+  const pts=kose.map(k=>[parseFloat(k.x),parseFloat(k.y)]);
+  document.querySelectorAll('#ahKoseRows .ahKoseSatir').forEach((r,i)=>{
+    const a=pts[i], b=pts[(i+1)%pts.length];
+    const ok=isFinite(a[0])&&isFinite(a[1])&&isFinite(b[0])&&isFinite(b[1]);
+    r.querySelector('.ahKenar').textContent = ok ? `K${i+1}→K${((i+1)%pts.length)+1}: ${Math.hypot(b[0]-a[0],b[1]-a[1]).toLocaleString('tr-TR',{maximumFractionDigits:2})} m` : '—';
+  });
+}
 function ahHesapla(){
   const arsa=ahNum('ahTapuAlan'), taks=ahNum('ahTaks'), kaks=ahNum('ahKaks'), kat=ahNum('ahKat');
   const sahipRaw=document.getElementById('ahSahipYuzde').value;
   const sahipY=Math.min(100,Math.max(0,ahNum('ahSahipYuzde'))), yukY=100-sahipY;
   document.getElementById('ahYukleniciYuzde').value = sahipRaw==='' ? '' : yukY.toFixed(2);
+  const kose=ahKoseOku();
   try{
     const g={}; AH_IDS.forEach(id=>{ const el=document.getElementById(id); if(el) g[id]=el.value; });
     localStorage.setItem('crm_kk_girdi', JSON.stringify(g));
+    localStorage.setItem(AH_KOSE_KEY, JSON.stringify(kose));
     localStorage.setItem('crm_muteahhit_profil', JSON.stringify(ahProfilOku()));
   }catch(e){}
+  ahKenarYaz(kose);
   const out=document.getElementById('ahSonuc');
   if(!(arsa>0 && taks>0 && kaks>0 && kat>0)){ out.innerHTML='Arsa alanı, TAKS, KAKS ve kat adedini girin.'; window._ahSonuc=null; return; }
   const r2=n=>Math.round(n*100)/100;
   const m2=n=>r2(n).toLocaleString('tr-TR',{maximumFractionDigits:2})+' m²';
+  const onC=ahNum('ahOn'), arkaC=ahNum('ahArka'), yanC=ahNum('ahYan');
+  const cikOn=ahNum('ahCikOn'), cikArka=ahNum('ahCikArka'), cikYan=ahNum('ahCikYan');
+  const geo=ahGeo(kose,onC,arkaC,yanC);
+  const ok=!geo.hata && geo.zarf>0;
+  document.getElementById('ahPolyAlan').textContent = geo.hata ? '—' : m2(geo.alan);
   const tksAlan=arsa*taks;
-  const W=ahNum('ahGenislik'), D=ahNum('ahDerinlik'), onC=ahNum('ahOn'), arkaC=ahNum('ahArka'), yanC=ahNum('ahYan');
-  const geo = W>0 && D>0;
-  const zarf = geo ? r2(Math.max(0,W-2*yanC)*Math.max(0,D-onC-arkaC)) : 0;
-  const taban = geo ? r2(Math.min(tksAlan, zarf)) : r2(tksAlan);
+  const zarf = ok ? r2(geo.zarf) : 0;
+  const taban = ok ? r2(Math.min(tksAlan,zarf)) : (geo.hata ? r2(tksAlan) : 0);
   const cekmeEksik = ['ahOn','ahArka','ahYan'].some(id=>document.getElementById(id).value.trim()==='');
-  const cekmeNot = !geo ? 'Parsel genişliği ve derinliği girilmedi; çekme mesafeleri hesaba katılmadı.' : cekmeEksik ? 'Çekme mesafeleri eksik; belediye imar durumuna göre girin.' : (zarf<tksAlan ? 'Çekme mesafeleri taban alanını sınırlıyor.' : 'TAKS sınırı geçerli; çekme mesafeleri taban alanını sınırlamıyor.');
-  const zarfRow = geo ? `<tr><td style="padding:5px">Çekme sonrası kullanılabilir alan</td><td style="padding:5px;text-align:right">${m2(zarf)}</td></tr>` : '';
+  const cekmeNot = geo.hata ? 'Parsel köşe noktaları eksik ya da hatalı; çekme mesafeleri hesaba katılmadı ('+geo.hata+').'
+    : !ok ? 'Çekme mesafeleri parseli kullanılamaz hale getiriyor; değerleri kontrol edin.'
+    : cekmeEksik ? 'Çekme mesafeleri eksik; belediye imar durumuna göre girin.'
+    : (zarf<tksAlan ? 'Çekme mesafeleri taban alanını sınırlıyor.' : 'TAKS sınırı geçerli; çekme mesafeleri taban alanını sınırlamıyor.');
+  const alanNot = (!geo.hata && Math.abs(geo.alan-arsa)/arsa>0.05) ? `<br>Köşe noktalarından hesaplanan alan (${m2(geo.alan)}) tapu alanından farklı; köşe koordinatlarını kontrol edin.` : '';
+  const zarfRow = ok ? `<tr><td style="padding:5px">Çekme sonrası kullanılabilir alan</td><td style="padding:5px;text-align:right">${m2(zarf)}</td></tr>` : '';
   const kaksAlan=arsa*kaks, katAlan=taban*kat;
   const emsal=r2(Math.min(kaksAlan,katAlan));
   const sinir=katAlan<kaksAlan ? 'TAKS × kat adedi' : 'KAKS';
-  const cikOn=ahNum('ahCikOn'), cikArka=ahNum('ahCikArka'), cikYan=ahNum('ahCikYan');
-  const hasCik = geo && (cikOn+cikArka+cikYan)>0;
-  let bwC=0, bhC=0;
-  if(geo && zarf>0){ const sC=Math.sqrt(Math.min(1,taban/zarf)); bwC=Math.max(0,W-2*yanC)*sC; bhC=Math.max(0,D-onC-arkaC)*sC; }
-  const cikTotal = hasCik ? r2(bwC*cikOn + 2*bhC*cikYan + bwC*cikArka) : 0;
-  const cikma = cikTotal;
+  // Çıkmalar: taban poligonunun her kenarında, kenarın cephe türüne göre çıkma derinliği
+  const hasCik = ok && (cikOn+cikArka+cikYan)>0;
+  let cikTotal=0, depth=[], Fp=[];
+  if(ok){
+    const sC=Math.sqrt(Math.min(1,taban/zarf));
+    const cen=ahOrtalama(geo.Q);
+    Fp=geo.Q.map(p=>[cen[0]+sC*(p[0]-cen[0]), cen[1]+sC*(p[1]-cen[1])]);
+    depth=geo.tip.map(t=>t==='on'?cikOn:t==='arka'?cikArka:t==='yan'?cikYan:0);
+    if(hasCik){ ahKenarlar(Fp).forEach((e,i)=>{ cikTotal+=e.len*depth[i]; }); }
+    cikTotal=r2(cikTotal);
+  }
+  const cikma=cikTotal;
+  const cikNot = !hasCik ? '' : (cikma>0.3*emsal ? 'Çıkma alanı emsalin %30\'unu aşıyor; genel sınırın bu parsel için geçerli olup olmadığını mimarınızla doğrulayın.' : 'Çıkmalar girilen ölçülere göre hesaplandı ve emsal dışı sayıldı; geçerliliğini mimarınızla doğrulayın.');
   const perFloor = (hasCik && kat>1) ? r2(cikTotal/(kat-1)) : 0;
   const ustPlate = r2(taban + perFloor);
-  const cikNot = !hasCik ? '' : (cikma>0.3*emsal ? 'Çıkma alanı emsalin %30\'unu aşıyor; genel sınırın bu parsel için geçerli olup olmadığını mimarınızla doğrulayın.' : 'Çıkmalar girilen ölçülere göre hesaplandı ve emsal dışı sayıldı; geçerliliğini mimarınızla doğrulayın.');
   document.getElementById('ahCikma').value = m2(cikma);
   const brut=r2(emsal+cikma);
   const sahipAlan=r2(brut*sahipY/100), yukAlan=r2(brut-sahipAlan);
   const zemB=Math.max(1,Math.floor(ahNum('ahZemBolum')||1)), ustB=Math.max(1,Math.floor(ahNum('ahUstBolum')||1));
-  const krokiHtml=ahKrokiHtml({geo,W,D,on:onC,arka:arkaC,yan:yanC,taban,zarf,kat,zemB,ustB,ustPlate,hasCik,cikOn,cikArka,cikYan});
+  const krokiHtml=ahKrokiHtml({ok:ok,P:geo.P||[],Q:geo.Q||[],Fp:Fp,tip:geo.tip||[],depth:depth,taban:taban,kat:kat,zemB:zemB,ustB:ustB,ustPlate:ustPlate,hasCik:hasCik});
   window._ahKrokiHtml=krokiHtml;
   const td='padding:5px', tdR='padding:5px;text-align:right';
   out.innerHTML=`<table style="width:100%;border-collapse:collapse;font-size:13px">
@@ -3612,41 +3692,38 @@ function ahHesapla(){
     <tr style="border-bottom:1px solid #D4E6F1"><th style="text-align:left;${td}">Pay</th><th style="text-align:right;${td}">Oran</th><th style="text-align:right;${td}">Alan</th></tr>
     <tr><td style="${td}">Arsa sahibi</td><td style="${tdR}">%${r2(sahipY)}</td><td style="${tdR}">${m2(sahipAlan)}</td></tr>
     <tr><td style="${td}">Müteahhit</td><td style="${tdR}">%${r2(yukY)}</td><td style="${tdR}">${m2(yukAlan)}</td></tr>
-  </table><div style="margin-top:6px;color:#555;font-size:12px">${cekmeNot}${cikNot?'<br>'+cikNot:''}</div>${krokiHtml}`;
+  </table><div style="margin-top:6px;color:#555;font-size:12px">${cekmeNot}${alanNot}${cikNot?'<br>'+cikNot:''}</div>${krokiHtml}`;
   window._ahSonuc={arsa,taks,kaks,kat,taban:r2(taban),kaksAlan:r2(kaksAlan),katAlan:r2(katAlan),emsal,cikma,insaat:brut,sinir,sahipY,yukY:r2(yukY),sahipAlan,yukAlan};
 }
 function ahKrokiHtml(d){
   const fm=n=>(Math.round((Number(n)||0)*100)/100).toLocaleString('tr-TR',{maximumFractionDigits:2})+' m²';
-  if(!d.geo) return '<div style="margin-top:10px;color:#555;font-size:12px">Kroki için parsel genişlik ve derinliğini girin.</div>';
+  if(!d.ok) return '<div style="margin-top:10px;color:#555;font-size:12px">Kroki için en az 3 köşe ve geçerli bir çekme sonucu gerekir.</div>';
   if(!(d.taban>0)) return '';
-  const sc=170/Math.max(d.W,d.D);
-  const PW=d.W*sc, PH=d.D*sc;
-  const ex=d.yan*sc, ey=d.arka*sc, ew=Math.max(0,d.W-2*d.yan)*sc, eh=Math.max(0,d.D-d.on-d.arka)*sc;
-  let bx=ex, by=ey, bw=0, bh=0;
-  if(d.zarf>0){ const s=Math.sqrt(Math.min(1,d.taban/d.zarf)); bw=ew*s; bh=eh*s; bx=ex+(ew-bw)/2; by=ey+(eh-bh)/2; }
-  const cY=(d.cikYan||0)*sc, cA=(d.cikArka||0)*sc, cO=(d.cikOn||0)*sc;
-  const zemRect={x:bx, y:by, w:bw, h:bh};
-  const upRect={x:bx-cY, y:by-cA, w:bw+2*cY, h:bh+cA+cO};
-  function plan(title, rect, area, n, showZemin){
-    const vertical=rect.w>=rect.h;
-    let g=`<rect x="0" y="0" width="${PW}" height="${PH}" fill="#fff" stroke="#333" stroke-width="1.5"/>`;
-    g+=`<rect x="${ex}" y="${ey}" width="${ew}" height="${eh}" fill="none" stroke="#888" stroke-dasharray="4 3"/>`;
-    if(showZemin) g+=`<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="none" stroke="#1A5276" stroke-dasharray="2 2"/>`;
-    g+=`<rect x="${rect.x}" y="${rect.y}" width="${rect.w}" height="${rect.h}" fill="#D6EAF8" stroke="#1A5276" stroke-width="1.5"/>`;
-    for(let i=1;i<n;i++){
-      if(vertical){ const x=rect.x+rect.w*i/n; g+=`<line x1="${x}" y1="${rect.y}" x2="${x}" y2="${rect.y+rect.h}" stroke="#1A5276" stroke-width="1.5"/>`; }
-      else { const y=rect.y+rect.h*i/n; g+=`<line x1="${rect.x}" y1="${y}" x2="${rect.x+rect.w}" y2="${y}" stroke="#1A5276" stroke-width="1.5"/>`; }
-    }
-    for(let i=0;i<n;i++){
-      const cx=vertical?rect.x+rect.w*(i+0.5)/n:rect.x+rect.w/2;
-      const cy=vertical?rect.y+rect.h/2:rect.y+rect.h*(i+0.5)/n;
-      g+=`<text x="${cx}" y="${cy-3}" text-anchor="middle" font-size="10" font-family="Arial" fill="#1A5276">Bölüm ${i+1}</text>`;
-      g+=`<text x="${cx}" y="${cy+10}" text-anchor="middle" font-size="10" font-family="Arial" fill="#1A5276">${fm(area/n)}</text>`;
-    }
-    g+=`<text x="${PW/2}" y="-3" text-anchor="middle" font-size="9" font-family="Arial" fill="#555">Arka</text>`;
-    g+=`<text x="${PW/2}" y="${PH+13}" text-anchor="middle" font-size="9" font-family="Arial" fill="#555">Yol (ön)</text>`;
-    return `<div><div style="font-size:12px;font-weight:700;color:#1A5276;margin-bottom:4px">${title}</div><svg viewBox="-10 -10 ${PW+20} ${PH+26}" width="${PW+20}" style="max-width:100%;height:auto">${g}</svg></div>`;
+  const up = d.hasCik ? ahOffset(d.Fp,d.depth,-1) : null;
+  const all=[...d.P,...d.Q,...d.Fp,...(up||[])];
+  const xs=all.map(p=>p[0]), ys=all.map(p=>p[1]);
+  const minx=Math.min(...xs), maxx=Math.max(...xs), miny=Math.min(...ys), maxy=Math.max(...ys);
+  const sc=170/Math.max(maxx-minx,maxy-miny,1e-9);
+  const PW=(maxx-minx)*sc, PH=(maxy-miny)*sc;
+  const tr=p=>[(p[0]-minx)*sc,(maxy-p[1])*sc];
+  const pts=arr=>arr.map(p=>{const q=tr(p);return q[0].toFixed(2)+','+q[1].toFixed(2);}).join(' ');
+  const poly=(arr,fill,stroke,dash)=>`<polygon points="${pts(arr)}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"${dash?` stroke-dasharray="${dash}"`:''}/>`;
+  const cephe={on:'Ön',arka:'Arka',yan:'Yan'};
+  const parsel=poly(d.P,'#F8F9FA','#333');
+  const kenarEtiket=d.P.map((a,i)=>{
+    const b=d.P[(i+1)%d.P.length], t=d.tip[i];
+    if(!cephe[t]) return '';
+    const q=tr([(a[0]+b[0])/2,(a[1]+b[1])/2]);
+    return `<text x="${q[0].toFixed(2)}" y="${q[1].toFixed(2)}" text-anchor="middle" font-size="9" font-family="Arial" fill="#555">${cephe[t]}</text>`;
+  }).join('');
+  const sinir=poly(d.Q,'none','#888','4 3');
+  function plan(title, body, area, n, merkez){
+    const c=tr(ahOrtalama(merkez));
+    const etiket=`<text x="${c[0].toFixed(2)}" y="${(c[1]-4).toFixed(2)}" text-anchor="middle" font-size="10" font-family="Arial" fill="#1A5276">${n} bölüm</text><text x="${c[0].toFixed(2)}" y="${(c[1]+9).toFixed(2)}" text-anchor="middle" font-size="10" font-family="Arial" fill="#1A5276">${fm(area/n)}/bölüm</text>`;
+    return `<div><div style="font-size:12px;font-weight:700;color:#1A5276;margin-bottom:4px">${title}</div><svg viewBox="-10 -10 ${PW+20} ${PH+20}" width="${PW+20}" style="max-width:100%;height:auto;background:#fff">${parsel}${kenarEtiket}${body}${etiket}</svg></div>`;
   }
+  const zeminBody = sinir + poly(d.Fp,'#D6EAF8','#1A5276');
+  const ustBody = sinir + poly(d.Fp,'none','#1A5276','2 2') + (up?poly(up,'#D6EAF8','#1A5276'):'');
   const ustAlan=d.ustPlate;
   const hasUst=d.kat>1;
   const td='padding:4px', tdR='padding:4px;text-align:right';
@@ -3656,11 +3733,13 @@ function ahKrokiHtml(d){
   const total=d.taban+(hasUst?(d.kat-1)*ustAlan:0);
   table+=`<tr style="font-weight:700;border-top:1px solid #D4E6F1"><td style="${td}">Toplam kat alanı</td><td style="${tdR}">${fm(total)}</td><td></td><td></td></tr></table>`;
   const warn=(d.zemB>1||d.ustB>1)?`<div style="margin-top:6px;color:#8a4b08;font-size:12px">Bağımsız bölüm sayısı artırılırsa plan notlarına göre emsal dışı çıkma muafiyeti etkilenebilir. Mimarınızla doğrulayın.</div>`:'';
-  return `<div style="margin-top:12px"><div style="font-weight:700;color:#1A5276;margin-bottom:6px">Kroki (şematik)</div><div style="display:flex;gap:12px;flex-wrap:wrap">${plan('Zemin kat',zemRect,d.taban,d.zemB,false)}${hasUst?plan(d.hasCik?'Tipik üst kat (çıkmalı)':'Tipik üst kat',d.hasCik?upRect:zemRect,ustAlan,d.ustB,d.hasCik):''}</div>${table}${warn}<div style="margin-top:4px;color:#777;font-size:11px">Şematik gösterimdir; gerçek oda düzeni ve kapı pencere yerleri değildir.</div></div>`;
+  return `<div style="margin-top:12px"><div style="font-weight:700;color:#1A5276;margin-bottom:6px">Kroki (şematik)</div><div style="display:flex;gap:12px;flex-wrap:wrap">${plan('Zemin kat',zeminBody,d.taban,d.zemB,d.Fp)}${hasUst?plan(d.hasCik?'Tipik üst kat (çıkmalı)':'Tipik üst kat',ustBody,ustAlan,d.ustB,up||d.Fp):''}</div>${table}${warn}<div style="margin-top:4px;color:#777;font-size:11px">Şematik gösterimdir; kesikli çizgi çekme sınırını, kenar etiketleri cepheleri gösterir. Gerçek oda düzeni ve kapı pencere yerleri değildir.</div></div>`;
 }
 function openAlanHesap(){
   let g=null; try{ g=JSON.parse(localStorage.getItem('crm_kk_girdi')||'null'); }catch(e){}
   if(g){ AH_IDS.forEach(id=>{ const el=document.getElementById(id); if(el && g[id]!==undefined && g[id]!==null) el.value=g[id]; }); }
+  let pk=null; try{ pk=JSON.parse(localStorage.getItem(AH_KOSE_KEY)||'null'); }catch(e){}
+  ahKoseRender(pk);
   document.getElementById('alanHesapModal').classList.remove('hidden');
   ahHesapla();
 }
@@ -3676,7 +3755,8 @@ function ahTemizle(){
   document.getElementById('ahYan').value='';
   document.getElementById('ahCikma').value='';
   document.getElementById('ahYukleniciYuzde').value='';
-  try{ localStorage.removeItem('crm_kk_girdi'); }catch(e){}
+  ahKoseRender(null);
+  try{ localStorage.removeItem('crm_kk_girdi'); localStorage.removeItem(AH_KOSE_KEY); }catch(e){}
   window._ahSonuc=null;
   document.getElementById('ahSonuc').innerHTML='';
   ahHesapla();
