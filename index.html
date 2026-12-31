@@ -4020,9 +4020,15 @@ function piyasaEkle(){
   const m2=parseFloat(document.getElementById('piM2').value)||0;
   const l=piyasaOku();
   l.push({id:Date.now(),konum:konum,tur:tur,durum:durum,fiyat:fiyat,m2:m2,link:document.getElementById('piLink').value.trim(),tarih:new Date().toISOString().slice(0,10)});
-  piyasaYaz(l); piyasaFormTemizle(); piyasaListeCiz(); showToast('İlan eklendi','green');
+  piyasaYaz(l); piyasaFormTemizle(); piyasaListeCiz();
+  if(typeof window.crmBulutPiyasaKaydet==='function') window.crmBulutPiyasaKaydet().then(()=>showToast('İlan buluta kaydedildi','green')).catch(e=>showToast('İlan bu cihazda kaydedildi; buluta yazılamadı: '+(e.message||''),'red'));
+  else showToast('İlan bu cihazda kaydedildi','blue');
 }
-function piyasaSil(id){ if(!confirm('Bu ilan silinsin mi?')) return; piyasaYaz(piyasaOku().filter(x=>x.id!==id)); piyasaListeCiz(); }
+function piyasaSil(id){
+  if(!confirm('Bu ilan silinsin mi?')) return;
+  piyasaYaz(piyasaOku().filter(x=>x.id!==id)); piyasaListeCiz();
+  if(typeof window.crmBulutPiyasaSil==='function') window.crmBulutPiyasaSil(id).catch(e=>showToast('Silme buluta yansıtılamadı: '+(e.message||''),'red'));
+}
 function piyasaListeCiz(){
   const l=piyasaOku().slice().sort((a,b)=>b.id-a.id);
   const el=document.getElementById('piyasaListe');
@@ -7939,6 +7945,7 @@ function renderIslemTablo(){
   const KIRALAMA_COL='crm_kiralamalar';
   const SOZLESME_COL='crm_sozlesmeler';
   const DANISMAN_COL='crm_danismanlar';
+  const PIYASA_COL='crm_piyasa_ilanlari';
   let _cloudSyncBusy=false;
 
   function _safeId(prefix,id){ return prefix+'_'+String(id).replace(/[^a-zA-Z0-9_-]/g,'_'); }
@@ -8002,7 +8009,7 @@ function renderIslemTablo(){
       const portSnap=_admin?getDocs(_pcol):(_uid?Promise.all([getDocs(query(_pcol,where('ekleyenUid','==',_uid))),getDocs(query(_pcol,where('ortakUid','==',_uid)))]).then(([a,b])=>{const seen=new Set();const docs=[];[...a.docs,...b.docs].forEach(d=>{if(!seen.has(d.id)){seen.add(d.id);docs.push(d);}});return {docs};}):Promise.resolve({docs:[]}));
       const _scol=collection(window.fsDb,SATIS_COL);
       const satSnap=_admin?getDocs(_scol):(_uid?Promise.all(['ekleyenUid','portfoyUid','ortakUid'].map(f=>getDocs(query(_scol,where(f,'==',_uid))))).then(snaps=>{const seen=new Set();const docs=[];snaps.forEach(sn=>sn.docs.forEach(d=>{if(!seen.has(d.id)){seen.add(d.id);docs.push(d);}}));return {docs};}):Promise.resolve({docs:[]}));
-      const [mc,tc,rc,pc,sc,kc,zc,dc]=await Promise.all([
+      const [mc,tc,rc,pc,sc,kc,zc,dc,pic]=await Promise.all([
         getDocs(collection(window.fsDb,MUSTERI_COL)),
         talepSnap,
         getDocs(collection(window.fsDb,RANDEVU_COL)),
@@ -8010,13 +8017,15 @@ function renderIslemTablo(){
         satSnap,
         getDocs(collection(window.fsDb,KIRALAMA_COL)),
         getDocs(collection(window.fsDb,SOZLESME_COL)),
-        (_admin?getDocs(collection(window.fsDb,DANISMAN_COL)):(_uid?getDocs(query(collection(window.fsDb,DANISMAN_COL),where('uid','==',_uid))):Promise.resolve({docs:[]})))
+        (_admin?getDocs(collection(window.fsDb,DANISMAN_COL)):(_uid?getDocs(query(collection(window.fsDb,DANISMAN_COL),where('uid','==',_uid))):Promise.resolve({docs:[]}))),
+        getDocs(collection(window.fsDb,PIYASA_COL))
       ]);
       const cloudM=mc.docs.map(d=>d.data()||{});
       const cloudT=tc.docs.map(d=>d.data()||{});
       const cloudR=rc.docs.map(d=>d.data()||{});
       const cloudP=pc.docs.map(d=>({__docId:d.id,...(d.data()||{})}));
       const cloudS=sc.docs.map(d=>d.data()||{});
+      piyasaYaz(_merge(piyasaOku(),pic.docs.map(d=>d.data()||{})));
       customers=_merge(customers,cloudM);
       talepkayitlari=_merge(talepkayitlari,cloudT);
       if(!_admin) talepkayitlari=talepkayitlari.filter(t=>t&&_uid&&t.ekleyenUid===_uid);
@@ -8129,6 +8138,8 @@ function renderIslemTablo(){
     return _upsertAll(TALEP_COL,'t',liste);
   };
   window.crmBulutRandevulariKaydet=()=>_upsertAll(RANDEVU_COL,'r',appointments);
+  window.crmBulutPiyasaKaydet=()=>_upsertAll(PIYASA_COL,'pi',piyasaOku());
+  window.crmBulutPiyasaSil=async(id)=>{ const {doc,setDoc,serverTimestamp}=await _mods(); await setDoc(doc(window.fsDb,PIYASA_COL,_safeId('pi',id)),{localId:id,silindi:true,guncellemeZamani:serverTimestamp()},{merge:true}); };
   window.crmBulutSatislariKaydet=()=>{
     const _adm=!!(typeof currentUser!=='undefined'&&currentUser&&currentUser.role==='admin');
     const _uid=typeof currentUser!=='undefined'&&currentUser?currentUser.uid:'';
