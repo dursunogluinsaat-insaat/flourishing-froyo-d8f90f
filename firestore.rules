@@ -90,6 +90,7 @@ service cloud.firestore {
     }
     match /crm_kiralamalar/{id}      { allow read, write: if crmApproved(); }
     match /crm_sozlesmeler/{id}      { allow read, write: if crmApproved(); }
+    match /crm_piyasa_ilanlari/{id}  { allow read, write: if crmApproved(); }
     match /crm_danismanlar/{id} {
       allow read: if crmAdmin() || (crmApproved() && resource.data.uid == request.auth.uid);
       allow write: if crmAdmin();
